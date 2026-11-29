@@ -8,6 +8,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- \wiki_multihop\ loads from the XanhHo mirror with parquet (#110). The
+  original \varun-v-rao/2WikiMultiHopQA\ dataset is no longer accessible. The
+  entry now points at \xanhho/2WikiMultihopQA\ at the same pinned revision as
+  the \2wikimultihopqa\ benchmark, loading each split from its own parquet file.
+  The adapter's default split changed from \test\ to \validation\ and the mirror
+  no longer exposes a \test\ split, so \available_splits\ returns only
+  \["train", "validation"]\. A split mapping lets callers request \validation  and have it read \dev.parquet\, matching how \2wikimultihopqa\ handles the same
+  mirror. \wiki_multihop\ is added to the pinned-set test. Offline tests mirror
+  the FEVER pattern.
 - Contextual enrichment, graph extraction and RAPTOR call the configured LLM
   provider, Ollama included, through one helper (`get_ingest_llm`). Each built
   an OpenAI client of its own, so with only `OLLAMA_BASE_URL` set a
@@ -226,6 +235,15 @@ Upgrading:
 
 ### Fixed
 
+- \wiki_multihop\ loads from the XanhHo mirror with parquet (#110). The
+  original \varun-v-rao/2WikiMultiHopQA\ dataset is no longer accessible. The
+  entry now points at \xanhho/2WikiMultihopQA\ at the same pinned revision as
+  the \2wikimultihopqa\ benchmark, loading each split from its own parquet file.
+  The adapter's default split changed from \test\ to \validation\ and the mirror
+  no longer exposes a \test\ split, so \available_splits\ returns only
+  \["train", "validation"]\. A split mapping lets callers request \validation  and have it read \dev.parquet\, matching how \2wikimultihopqa\ handles the same
+  mirror. \wiki_multihop\ is added to the pinned-set test. Offline tests mirror
+  the FEVER pattern.
 - A run that writes no answers names no judge and no answer-similarity
   model, since only answers are judged. A live retrieval sweep recorded the
   judge from `RAG_EVAL_JUDGE_MODEL` or `judge_model:`, and the similarity
@@ -378,6 +396,15 @@ Milvus Lite and in the Compose stack found seven harness bugs, filed as #46 to
 
 ### Fixed
 
+- \wiki_multihop\ loads from the XanhHo mirror with parquet (#110). The
+  original \varun-v-rao/2WikiMultiHopQA\ dataset is no longer accessible. The
+  entry now points at \xanhho/2WikiMultihopQA\ at the same pinned revision as
+  the \2wikimultihopqa\ benchmark, loading each split from its own parquet file.
+  The adapter's default split changed from \test\ to \validation\ and the mirror
+  no longer exposes a \test\ split, so \available_splits\ returns only
+  \["train", "validation"]\. A split mapping lets callers request \validation  and have it read \dev.parquet\, matching how \2wikimultihopqa\ handles the same
+  mirror. \wiki_multihop\ is added to the pinned-set test. Offline tests mirror
+  the FEVER pattern.
 - Uploads to the default Docker Compose stack (Milvus server, Celery worker)
   are indexed again. Before indexing, the worker clears what an earlier attempt
   at the document left, and a Milvus server refuses a filtered delete on a
@@ -448,6 +475,15 @@ the stack's own Qdrant.
 
 ### Fixed
 
+- \wiki_multihop\ loads from the XanhHo mirror with parquet (#110). The
+  original \varun-v-rao/2WikiMultiHopQA\ dataset is no longer accessible. The
+  entry now points at \xanhho/2WikiMultihopQA\ at the same pinned revision as
+  the \2wikimultihopqa\ benchmark, loading each split from its own parquet file.
+  The adapter's default split changed from \test\ to \validation\ and the mirror
+  no longer exposes a \test\ split, so \available_splits\ returns only
+  \["train", "validation"]\. A split mapping lets callers request \validation  and have it read \dev.parquet\, matching how \2wikimultihopqa\ handles the same
+  mirror. \wiki_multihop\ is added to the pinned-set test. Offline tests mirror
+  the FEVER pattern.
 - On a Milvus server, the benchmark's corpus census and pre-flight see the
   rows written just before them. A server reads with the collection's Bounded
   consistency, so a count right after ingestion came up short (0 of 24

@@ -85,6 +85,72 @@ def test_a_split_fever_does_not_have_lists_the_ones_it_has(monkeypatch, tmp_path
         ds.load_benchmark("fever", split="validation", n_samples=1, cache_dir=str(tmp_path))
 
 
+
+@pytest.mark.parametrize("offline", [False, True])
+def test_wiki_multihop_loads_from_the_parquet_mirror_online_and_from_the_cache(monkeypatch, offline):
+    downloads, reads = [], []
+    def fake_snapshot(repo, **kwargs):
+        downloads.append((repo, kwargs))
+        return "/hub/xanhho"
+    def fake_load(builder, **kwargs):
+        reads.append((builder, kwargs))
+        raise RuntimeError("stop after the read is recorded")
+    monkeypatch.setattr("huggingface_hub.snapshot_download", fake_snapshot)
+    monkeypatch.setattr("datasets.load_dataset", fake_load)
+    monkeypatch.setattr(ds, "_offline", lambda: offline)
+    with pytest.raises(RuntimeError):
+        ds.load_benchmark("wiki_multihop", split="validation", n_samples=1, cache_dir="/nonexistent")
+    assert downloads == [("xanhho/2WikiMultihopQA", {"repo_type": "dataset", "revision": "612bc5039a457880d9e7d84c3b0a4cf154b70e4f", "allow_patterns": ["dev.parquet", "train.parquet"], "local_files_only": offline})]
+    assert reads == [("parquet", {"data_files": {"validation": "/hub/xanhho/dev.parquet"}, "split": "validation"})]
+
+
+def test_wiki_multihop_validation_maps_to_dev_parquet():
+    info = ds._BENCHMARKS["wiki_multihop"]
+    assert info["hf_data_files"] == {"validation": "dev.parquet", "train": "train.parquet"}
+
+
+def test_wiki_multihop_does_not_expose_test_split():
+    with pytest.raises(ValueError, match="Unknown split"):
+        ds.load_benchmark("wiki_multihop", split="test", n_samples=1, cache_dir="/nonexistent")
+
+
+def test_wiki_multihop_default_split_is_validation():
+    with pytest.raises(ValueError, match="unknown split.*validation"):
+        ds.load_benchmark("wiki_multihop", n_samples=1, cache_dir="/nonexistent")
+
+
+@pytest.mark.parametrize('offline', [False, True])
+def test_wiki_multihop_loads_from_the_parquet_mirror_online_and_from_the_cache(monkeypatch, offline):
+    downloads, reads = [], []
+    def fake_snapshot(repo, **kwargs):
+        downloads.append((repo, kwargs))
+        return '/hub/xanhho'
+    def fake_load(builder, **kwargs):
+        reads.append((builder, kwargs))
+        raise RuntimeError('stop after the read is recorded')
+    monkeypatch.setattr('huggingface_hub.snapshot_download', fake_snapshot)
+    monkeypatch.setattr('datasets.load_dataset', fake_load)
+    monkeypatch.setattr(ds, '_offline', lambda: offline)
+    with pytest.raises(RuntimeError):
+        ds.load_benchmark('wiki_multihop', split='validation', n_samples=1, cache_dir='/nonexistent')
+    assert downloads == [('xanhho/2WikiMultihopQA', {'repo_type': 'dataset', 'revision': '612bc5039a457880d9e7d84c3b0a4cf154b70e4f', 'allow_patterns': ['dev.parquet', 'train.parquet'], 'local_files_only': offline})]
+    assert reads == [('parquet', {'data_files': {'validation': '/hub/xanhho/dev.parquet'}, 'split': 'validation'})]
+
+
+def test_wiki_multihop_validation_maps_to_dev_parquet():
+    info = ds._BENCHMARKS['wiki_multihop']
+    assert info['hf_data_files'] == {'validation': 'dev.parquet', 'train': 'train.parquet'}
+
+
+def test_wiki_multihop_does_not_expose_test_split():
+    with pytest.raises(ValueError, match='Unknown split'):
+        ds.load_benchmark('wiki_multihop', split='test', n_samples=1, cache_dir='/nonexistent')
+
+
+def test_wiki_multihop_default_split_is_validation():
+    with pytest.raises(ValueError, match='unknown split.*validation'):
+        ds.load_benchmark('wiki_multihop', n_samples=1, cache_dir='/nonexistent')
+
 def test_a_dataset_that_will_not_load_is_not_called_a_missing_split(monkeypatch, tmp_path):
     def broken(repo, split=None, **kwargs):
         raise ValueError(
