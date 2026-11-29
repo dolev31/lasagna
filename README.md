@@ -154,7 +154,7 @@ setup, recall@100 and the remaining BM25 gap are in
 ## Quickstart
 
 ```bash
-pip install lasagna-rag
+pip install .   # from the root of this snapshot
 ```
 
 Start with the `speed` profile: a 92 MB embedding model, no LLM and no API key.
@@ -247,7 +247,7 @@ comparison is what your agent searches with.
 ### MCP: a search tool for Claude Code, Claude Desktop and Cursor
 
 ```bash
-pip install lasagna-rag
+pip install .   # from the root of this snapshot
 lasagna configure --profile speed -s my-corpus   # 92 MB model, no API key
 lasagna upload ./docs/*.md -s my-corpus           # several files, one model load
 ```
@@ -647,7 +647,7 @@ lists what each one runs and downloads.
 ## Install
 
 ```bash
-pip install lasagna-rag                    # core: ingest, embed, search, serve
+pip install .                              # core, from the root of this snapshot
 python -m nltk.downloader punkt_tab        # once: nltk's sentence tokenizer data
 ```
 
@@ -657,14 +657,14 @@ Python 3.12 and needs 3.12 or later (its numpy does not install on 3.10 or
 3.11):
 
 ```bash
-pip install "lasagna-rag[eval]==0.3.0" -c https://raw.githubusercontent.com/anonymous/lasagna/v0.3.0/constraints/0.3.0.txt
+pip install ".[eval]" -c constraints/0.3.0.txt   # from the root of this snapshot
 ```
 
 `eval` adds the RAGAS metrics, benchmark loaders and statistics; the other
 extras (vector backends, document processors, LLM providers, the production
 stack) and the platform notes (CPU-only torch on Linux, Apple Silicon) are in
 [the guide](docs/guide.md#2-install).
-`pip install lasagna` installs a different project; this one is `lasagna-rag`.
+For anonymous review, install from this snapshot as shown above.
 
 Lasagna collects no usage telemetry, and turns off the usage events ragas would
 otherwise send (`RAGAS_DO_NOT_TRACK=true`, unless you set it yourself).

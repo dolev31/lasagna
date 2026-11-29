@@ -3,7 +3,7 @@
 Lasagna runs on Python 3.10 to 3.13.
 
 ```bash
-pip install lasagna-rag                    # core: ingest, embed, search, serve
+pip install .                              # core, from the root of this snapshot
 python -m nltk.downloader punkt_tab        # once: nltk's sentence tokenizer data
 ```
 
@@ -43,7 +43,7 @@ the release. It was resolved on Python 3.12 and needs 3.12 or later, because
 numpy does not install on 3.10 or 3.11 with those pins.
 
 ```bash
-pip install "lasagna-rag[eval]==0.3.0" -c https://raw.githubusercontent.com/anonymous/lasagna/v0.3.0/constraints/0.3.0.txt
+pip install ".[eval]" -c constraints/0.3.0.txt   # from the root of this snapshot
 ```
 
 ## Extras
@@ -79,7 +79,7 @@ reranker (`pip install flashrank`), the `cohere` reranker and embedder
 (`OPENAI_API_KEY`). Each raises an error that names what is missing.
 
 `all` is large. pip takes about two minutes to resolve it (measured with pip
-26.2), and `uv pip install "lasagna-rag[all]"` a few seconds.
+26.2), and `uv pip install ".[all]"` a few seconds.
 
 ## An LLM for the generation track
 
@@ -111,7 +111,7 @@ downloads. For CPU only, install torch from the PyTorch CPU index first:
 
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cpu
-pip install lasagna-rag
+pip install .
 ```
 
 On Apple Silicon, model calls on the GPU (MPS) run one at a time, because two at

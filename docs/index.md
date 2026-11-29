@@ -43,7 +43,7 @@ together. They added 17%. Faithfulness gains did carry over. The
 ## Install
 
 ```bash
-pip install lasagna-rag
+pip install .   # from the root of this snapshot
 python -m nltk.downloader punkt_tab
 ```
 
