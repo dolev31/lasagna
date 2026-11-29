@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secrets.yaml
+  - pvc-uploads.yaml
+  - deployment-api.yaml
+  - deployment-celery.yaml
+  - deployment-celery-beat.yaml
+  - service.yaml
+  - hpa.yaml

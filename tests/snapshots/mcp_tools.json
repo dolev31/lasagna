@@ -1,0 +1,1214 @@
+{
+  "archive_document": {
+    "description": "Soft-delete (archive) a document.\n\nThe document is hidden from search results but is NOT immediately deleted. Vectors and the stored file remain until the garbage collector runs after the grace window (default 24 h).\n\nUse `restore_document` to recover the document within the grace window. `delete_document` (served with `--tools all`) deletes immediately and irreversibly.\n\nReturns: Updated document metadata as JSON.",
+    "input_schema": {
+      "properties": {
+        "document_id": {
+          "description": "ID of the document to archive.",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session that owns the document. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "title": "archive_documentArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "bulk_delete_session": {
+    "description": "Delete ALL documents in a session at once.\n\nThis is a destructive, irreversible operation.  Use with care. The `confirm` flag must be set to `true` as a safety guard.\n\nReturns: JSON with counts: requested, deleted, bytes_freed, errors.",
+    "input_schema": {
+      "properties": {
+        "admin_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required on a networked transport with `RAG_REQUIRE_AUTH` set, matching `DELETE /api/v1/sessions/{id}`.",
+          "title": "Admin Token"
+        },
+        "confirm": {
+          "default": false,
+          "description": "Must be `true` to proceed.  Safety guard.",
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session to wipe. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "bulk_delete_sessionArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all"
+    ]
+  },
+  "clear_session": {
+    "description": "Delete all documents in a session.\n\nWARNING: This will permanently delete all documents and their indexed chunks for the specified session.\n\nReturns: Confirmation or error message.",
+    "input_schema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "description": "Must be set to True to confirm deletion.",
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier; all documents in this session will be deleted. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "clear_sessionArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all"
+    ]
+  },
+  "delete_document": {
+    "description": "Delete a document and all its indexed chunks from the knowledge base.\n\nThe document must belong to the provided session_id. Both the vector index entries (Milvus) and the metadata record (SQLite) are removed, and the original file is deleted from disk.\n\nReturns: Confirmation or error message.",
+    "input_schema": {
+      "properties": {
+        "document_id": {
+          "description": "The document ID to delete (e.g. \"doc_abc123\").",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier; used to verify ownership. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "title": "delete_documentArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all"
+    ]
+  },
+  "delete_rag_profile": {
+    "description": "Delete a custom RAG profile.\n\nBuilt-in profiles (default, speed, standard, balanced, max_quality) cannot be deleted.\n\nReturns: Confirmation message.",
+    "input_schema": {
+      "properties": {
+        "profile_name": {
+          "description": "Name of the profile to delete.",
+          "title": "Profile Name",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "required": [
+        "profile_name"
+      ],
+      "title": "delete_rag_profileArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all"
+    ]
+  },
+  "get_active_profile": {
+    "description": "Get the active RAG profile for a session.\n\nReturns the currently active profile name and its configuration for the specified session.\n\nReturns: JSON object with active profile name and resolved config.",
+    "input_schema": {
+      "properties": {
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "get_active_profileArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "get_document_chunks": {
+    "description": "Get chunks from a specific document.\n\nRetrieves the indexed text chunks for a document with pagination support. Useful for inspecting how a document was split.\n\nReturns: List of chunks with their content and metadata.",
+    "input_schema": {
+      "properties": {
+        "document_id": {
+          "description": "The document ID to query.",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "limit": {
+          "default": 10,
+          "description": "Maximum number of chunks to return.",
+          "title": "Limit",
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Number of chunks to skip (for pagination).",
+          "title": "Offset",
+          "type": "integer"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier; used to verify ownership. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "title": "get_document_chunksArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "get_document_context": {
+    "description": "Get document awareness context for the current session.\n\nReturns information about available documents and adaptive guidance based on how many searches have been performed this turn. Helps agents decide when and how to use RAG search tools.\n\nReturns: Formatted context string describing available documents, or empty string if no documents exist.",
+    "input_schema": {
+      "properties": {
+        "rag_search_count": {
+          "default": 0,
+          "description": "Number of RAG searches done this turn (affects guidance).",
+          "title": "Rag Search Count",
+          "type": "integer"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "get_document_contextArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "get_document_info": {
+    "description": "Get detailed information about a specific document.\n\nReturns comprehensive metadata including processing statistics, file information, and chunk details.\n\nReturns: Detailed document information in JSON format.",
+    "input_schema": {
+      "properties": {
+        "document_id": {
+          "description": "The document ID to query.",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier; used to verify ownership. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "title": "get_document_infoArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "get_document_status": {
+    "description": "Get the processing status of a document (lightweight O(1) lookup).\n\nUse this to poll for completion after an async upload (`upload_document` with `wait=false`).\n\nReturns: JSON object with document_id, status, chunks_count, and error_message (if any).",
+    "input_schema": {
+      "properties": {
+        "document_id": {
+          "description": "The document ID returned by `upload_document`.",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier; used to verify ownership. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "title": "get_document_statusArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "get_focused_documents": {
+    "description": "Get the currently focused document IDs for a session.\n\nReturns: JSON object with focused document IDs.",
+    "input_schema": {
+      "properties": {
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "get_focused_documentsArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "get_gc_status": {
+    "description": "Get the last garbage-collection run report.\n\nReturns a summary of the most recent GC cycle including per-phase results (docs scanned, docs cleaned, bytes freed, errors) and whether the run was aborted due to the safety threshold.\n\nThe audit log is **server-wide**: `session_id` scopes the auth check, not the rows returned, which is why this takes the admin credential.\n\nReturns: JSON GC report or error message.",
+    "input_schema": {
+      "properties": {
+        "admin_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required on a networked transport with `RAG_REQUIRE_AUTH` set: the report covers every session.",
+          "title": "Admin Token"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier (used for auth resolution only). Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "get_gc_statusArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "get_lifecycle_policy": {
+    "description": "Return the currently active lifecycle garbage-collection policy.\n\nThe policy governs:\n- `soft_delete_grace_hours`: grace window before GC permanently removes soft-deleted docs\n- `document_ttl_days`: auto-expiry TTL (null or 0 = disabled)\n- `error_retention_days`: how long ERROR docs survive before soft-deletion\n- `gc_cycle_hours`: interval between full GC cycles\n- `orphan_scan_hours`: interval between orphan detection scans\n- `safety_threshold_percent`: GC abort threshold (fraction of all docs)\n- `batch_size`: documents per GC batch\n- `reconcile_quota_on_startup`: rebuild quota counters at startup\n\nReturns: JSON object with all policy fields and their current values.",
+    "input_schema": {
+      "properties": {
+        "admin_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required on a networked transport with `RAG_REQUIRE_AUTH` set, matching `GET /gc/policy`.",
+          "title": "Admin Token"
+        },
+        "session_id": {
+          "default": "default",
+          "description": "Unused; policy is global, not per-session.",
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "title": "get_lifecycle_policyArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "get_profile_stats": {
+    "description": "Get statistics about profiles and sessions.\n\nReturns counts and limits for profiles and sessions, useful for monitoring and debugging.\n\nReturns: JSON object with profile and session statistics.",
+    "input_schema": {
+      "properties": {
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "get_profile_statsArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "get_rag_config": {
+    "description": "Get the current RAG configuration for a session.\n\nReturns the active profile and all configuration settings including chunking, embedding, reranking, and search parameters.\n\nReturns: JSON object with full configuration.",
+    "input_schema": {
+      "properties": {
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "get_rag_configArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "get_system_status": {
+    "description": "Get RAG system health and statistics.\n\nReturns system status including the vector store connection, embedding model info, collection statistics, and configuration summary. On a networked transport with auth on it needs a session token like the other tools, and the database and upload paths and the row count of the collection, which every session on the model shares, need the admin token.\n\nReturns: System status in JSON format.",
+    "input_schema": {
+      "properties": {
+        "admin_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "With auth on, adds the paths and the shared row count.",
+          "title": "Admin Token"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session whose configuration is reported; the server's session (RAG_SESSION_ID) when omitted. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required on a networked transport with RAG_REQUIRE_AUTH.",
+          "title": "Session Token"
+        }
+      },
+      "title": "get_system_statusArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "list_documents": {
+    "description": "List all documents in the knowledge base for a session.\n\nReturns document metadata including processing status, file type, size, and number of indexed chunks.\n\nReturns: Human-readable list of documents with their status.",
+    "input_schema": {
+      "properties": {
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "list_documentsArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "list_profiles": {
+    "description": "List available RAG configuration profiles.\n\nProfiles control RAG behavior like chunk size, embedding model, reranking settings, and more. Users can create custom profiles to tune retrieval for different use cases.\n\nReturns: JSON array of profile objects with name and description.",
+    "input_schema": {
+      "properties": {
+        "include_builtin": {
+          "default": true,
+          "description": "Whether to include built-in profiles (default True).",
+          "title": "Include Builtin",
+          "type": "boolean"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "list_profilesArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "patch_rag_config": {
+    "description": "Apply configuration overrides to the current session.\n\nMerges the provided settings with the active profile's config. These overrides persist for the session duration. Only retrieval and generation settings: the vector store, collection, paths, URLs and credentials are the server's, and a patch naming one is refused.\n\nReturns: JSON object naming each setting the patch changed, with its value before and after (get_rag_config shows the whole configuration).",
+    "input_schema": {
+      "properties": {
+        "config_patch": {
+          "description": "JSON string with config keys to override. Example: '{\"rerank_top_k\": 10, \"enable_reranking\": false}'",
+          "title": "Config Patch",
+          "type": "string"
+        },
+        "force": {
+          "default": false,
+          "description": "Apply a change of embedding model even when the session's documents would not be searched; reindex them afterwards with reindex_document.",
+          "title": "Force",
+          "type": "boolean"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "required": [
+        "config_patch"
+      ],
+      "title": "patch_rag_configArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "rebuild_collection": {
+    "description": "Drop and recreate the vector collection for the session's embedding model.\n\nUse when embedding dimensions or index settings change and there are no documents to reindex.\n\n**This is not scoped to your session.** Each embedding model has its own collection, and every session on that model shares it (sessions are a filter within it), so a drop takes every session's documents on that model with it. The dimension check below means it only drops when the configured embedding dimension no longer matches the collection, but a caller can produce that mismatch themselves with one prior `patch_rag_config`. Hence the admin credential and the `confirm` flag that the strictly less destructive `bulk_delete_session` has always had.",
+    "input_schema": {
+      "properties": {
+        "admin_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required on a networked transport with `RAG_REQUIRE_AUTH` set.",
+          "title": "Admin Token"
+        },
+        "confirm": {
+          "default": false,
+          "description": "Must be `true` to proceed. Safety guard.",
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "rebuild_collectionArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all"
+    ]
+  },
+  "reindex_document": {
+    "description": "Reindex an existing document with the session's current settings.\n\nUse it after changing the embedding model or the chunking. The document keeps answering searches from its old chunks until the new ones are stored, and a reindex that fails leaves it as it was.\n\nReturns: Confirmation or error message.",
+    "input_schema": {
+      "properties": {
+        "document_id": {
+          "description": "The document ID to reindex.",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "force_rebuild": {
+          "default": false,
+          "description": "If true, recreate the collection at the configured embedding dimension when it differs, but only while the collection is empty. A collection holding documents is never dropped from here: every session's documents live in it.",
+          "title": "Force Rebuild",
+          "type": "boolean"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier; used to verify ownership. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "title": "reindex_documentArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "reset_rag_config": {
+    "description": "Reset RAG configuration to defaults.\n\nReturns: JSON object with reset configuration.",
+    "input_schema": {
+      "properties": {
+        "scope": {
+          "default": "active",
+          "description": "Reset scope - 'active' (clear overrides) or 'all' (full reset).",
+          "title": "Scope",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "reset_rag_configArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all"
+    ]
+  },
+  "restore_document": {
+    "description": "Restore a soft-deleted (archived) document to READY status.\n\nOnly possible within the grace window after archiving.  If the grace window has expired and the GC has already hard-deleted the document, this call will return an error.\n\nReturns: Updated document metadata as JSON, or an error message.",
+    "input_schema": {
+      "properties": {
+        "document_id": {
+          "description": "ID of the archived document to restore.",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session that owns the document. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "title": "restore_documentArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "save_rag_profile": {
+    "description": "Save a custom RAG profile.\n\nCreates or updates a named profile with the provided configuration. Saved profiles persist across sessions and can be shared.\n\nReturns: Confirmation message.",
+    "input_schema": {
+      "properties": {
+        "config": {
+          "description": "JSON string with profile configuration.",
+          "title": "Config",
+          "type": "string"
+        },
+        "profile_name": {
+          "description": "Name for the profile (cannot be 'default').",
+          "title": "Profile Name",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        },
+        "set_active": {
+          "default": true,
+          "description": "Whether to activate this profile (default True).",
+          "title": "Set Active",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "profile_name",
+        "config"
+      ],
+      "title": "save_rag_profileArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "search": {
+    "description": "Search the knowledge base with the session's retrieval pipeline.\n\nReturns formatted context with citations ready for LLM injection, plus a trailing `<search_metadata>` JSON block with structured citation data. When a stage fell back (`degraded_stages`), the reply says why and how to fix it, also when nothing was found: for example, the session's documents are in another embedding model's collection.\n\nRetrieval behavior (hybrid search, reranking, HyDE, adaptive routing) is governed by the session configuration: callers only specify *what* to search and optional scope constraints.\n\nReturns: Formatted context with citations, plus appended search_metadata JSON.",
+    "input_schema": {
+      "properties": {
+        "allow_broaden": {
+          "default": false,
+          "description": "If True, allows searching outside focused documents when focused scope is set for the session (explicit broadening).",
+          "title": "Allow Broaden",
+          "type": "boolean"
+        },
+        "document_ids": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional comma-separated list of document IDs to restrict the search to specific documents (e.g. \"doc_abc,doc_def\").",
+          "title": "Document Ids"
+        },
+        "query": {
+          "description": "Natural-language search query.",
+          "title": "Query",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier; only documents belonging to this session are searched. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        },
+        "top_k": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional override for the number of results to return. When `None` (default), uses the session config value.",
+          "title": "Top K"
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trace Id"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "searchArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "set_active_profile": {
+    "description": "Set the active RAG profile for a session.\n\nSwitches the session to use the specified profile for all subsequent RAG operations. This affects embedding model, chunking strategy, reranking settings, and more.\n\nReturns: Confirmation message or error.",
+    "input_schema": {
+      "properties": {
+        "force": {
+          "default": false,
+          "description": "Switch even when the session's documents were embedded with another model and would not be searched; reindex them afterwards with reindex_document.",
+          "title": "Force",
+          "type": "boolean"
+        },
+        "profile_name": {
+          "description": "Name of the profile to activate: a preset (speed, standard, balanced, max_quality, default) or one saved with save_rag_profile.",
+          "title": "Profile Name",
+          "type": "string"
+        },
+        "reindex": {
+          "default": false,
+          "description": "Reindex the session's documents with the new profile first, and switch only when every one is reindexed; if one fails, the session keeps its profile.",
+          "title": "Reindex",
+          "type": "boolean"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "required": [
+        "profile_name"
+      ],
+      "title": "set_active_profileArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "set_focused_documents": {
+    "description": "Set focused document IDs for a session.\n\nWhen focused documents are set, all RAG searches will be scoped to only these documents. This is the server-side equivalent of the UI's \"/\" document picker feature.\n\nReturns: Confirmation message.",
+    "input_schema": {
+      "properties": {
+        "document_ids": {
+          "default": "",
+          "description": "Comma-separated list of document IDs to focus on, or empty string to clear focus.",
+          "title": "Document Ids",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        }
+      },
+      "title": "set_focused_documentsArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  },
+  "set_lifecycle_policy": {
+    "description": "Update lifecycle policy fields at runtime.\n\nChanges take effect immediately for the current process but are **not persisted**: the server reverts to its configured defaults on restart. To make changes permanent, update `[rag.lifecycle]` in `settings.lasagna.toml` or set the corresponding `RAG_GC_*` env vars.\n\nUnknown field names are rejected with an error.\n\nReturns: JSON object with the full updated policy.",
+    "input_schema": {
+      "properties": {
+        "admin_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required on a networked transport with `RAG_REQUIRE_AUTH` set, matching `PATCH /gc/policy`.",
+          "title": "Admin Token"
+        },
+        "policy_updates": {
+          "description": "JSON string mapping field names to new values. Example: '{\"gc_cycle_hours\": 12, \"soft_delete_grace_hours\": 48}'",
+          "title": "Policy Updates",
+          "type": "string"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Unused; policy is global, not per-session.",
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "policy_updates"
+      ],
+      "title": "set_lifecycle_policyArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all"
+    ]
+  },
+  "upload_document": {
+    "description": "Upload and index a document into the knowledge base.\n\nThe document is read from disk, its text is extracted (PDF, DOCX, TXT, MD, CSV, JSON, HTML, XML supported), split into overlapping chunks, and each chunk is embedded and stored in the vector database for fast retrieval.\n\nWhen `wait=true` (default), the tool blocks until processing is complete and returns the final status.  When `wait=false`, the tool returns immediately with `status: \"processing\"`; use `get_document_status` to poll for completion.\n\nReturns: JSON object with document_id, filename, status, chunks_count, and file_size_kb.",
+    "input_schema": {
+      "properties": {
+        "file_path": {
+          "description": "Absolute path to the file on disk.",
+          "title": "File Path",
+          "type": "string"
+        },
+        "filename": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional display name to override the basename of file_path.",
+          "title": "Filename"
+        },
+        "session_id": {
+          "default": "",
+          "description": "Session identifier; the document will only be visible within this session. Optional: without it, the server's session (RAG_SESSION_ID, or lasagna serve --mcp -s <session>).",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "session_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Token"
+        },
+        "wait": {
+          "default": true,
+          "description": "If true (default), block until processing completes. If false, return immediately after dispatch.",
+          "title": "Wait",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "file_path"
+      ],
+      "title": "upload_documentArguments",
+      "type": "object"
+    },
+    "listed_in": [
+      "all",
+      "safe"
+    ]
+  }
+}

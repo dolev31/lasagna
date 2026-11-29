@@ -1,0 +1,50 @@
+cff-version: 1.2.0
+title: "Lasagna: a compositional framework for RAG component evaluation"
+message: >-
+  If you use Lasagna in published work, please cite the paper it accompanies
+  (preferred-citation below). If you also report a number produced by its
+  evaluation harness, please publish the results bundle alongside it: it
+  carries the environment, versions, corpus fingerprint and comparability key
+  that let a reader tell whether your number and theirs belong in the same
+  table.
+type: software
+authors:
+  - name: "Anonymous Authors"
+repository-code: "https://github.com/anonymous/lasagna"
+url: "https://anonymous.github.io/lasagna/"
+license: Apache-2.0
+version: "0.3.0"
+# MUST match the date of the release tag. Set it on release day, together with
+# the CHANGELOG date; the release workflow refuses a tag where
+# the two differ.
+date-released: "2026-11-07"
+# The concept DOI, which names every version and resolves to the latest one.
+# It stays: Zenodo mints a version's own DOI only after the release, so the
+# tagged tree can never carry it, and the concept DOI's record lists every
+# version's DOI. scripts/check_release.py refuses a tree that names another DOI
+# (in CI on every pull request, and before a release).
+doi: "10.5281/zenodo.0000001"
+abstract: >-
+  Lasagna isolates the stages of a retrieval-augmented generation pipeline
+  behind typed contracts so that a single component can be replaced while
+  everything else is held fixed, making a measured difference attributable to
+  the change. It ships benchmark adapters, retrieval and generation metrics,
+  paired significance testing, and a results format carrying the provenance
+  needed to compare runs between machines.
+keywords:
+  - retrieval-augmented generation
+  - RAG evaluation
+  - compositionality
+  - information retrieval
+  - evaluation
+  - reproducibility
+  - benchmarking
+preferred-citation:
+  type: article
+  status: preprint
+  title: "Retrieval Augmented Generation Compositionality"
+  authors:
+    - name: "Anonymous Authors"
+  year: 2026
+  month: 10
+  journal: "Under anonymous review"
