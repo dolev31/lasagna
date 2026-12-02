@@ -153,6 +153,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   written decision, checked by `tests/test_compose_nofile_policy.py`: Milvus
   holds at its default (measured), OpenSearch waits for its measurement, and
   a new backend cannot inherit the default unnoticed.
+- A benchmark run on a non-Milvus stack (e.g. Qdrant) no longer talks to
+  Milvus: `vector_backend` and `vector_backend_config` are the server's
+  infrastructure and are never resolved from session or per-query overrides,
+  and `KnowledgePipeline` no longer writes them into a session's overrides
+  (#32).
 
 ## [0.3.0] - 2026-11-07
 
@@ -396,12 +401,6 @@ Milvus Lite and in the Compose stack found seven harness bugs, filed as #46 to
   public benchmarks; it had kept 31 since 0.2.0. Every page that states how many
   benchmarks, components or published loops there are is now checked against
   the code, so a pull request that adds one updates each page that counts it.
-
-- A benchmark run on a non-Milvus stack (e.g. Qdrant) no longer talks to
-  Milvus: `vector_backend` and `vector_backend_config` are the server's
-  infrastructure and are never resolved from session or per-query overrides,
-  and `KnowledgePipeline` no longer writes them into a session's overrides
-  (#32).
 
 ## [0.2.0] - 2026-11-01
 

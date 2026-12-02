@@ -129,11 +129,11 @@ def test_pipeline_apply_session_config_strips_vector_backend(monkeypatch, qdrant
 def test_resolve_backend_never_builds_milvus_on_a_qdrant_stack(qdrant_env, monkeypatch):
     try:
         from lasagna.api import _collection_manager as cm
-    except Exception as exc:  # noqa: BLE001 — intentionally broad: any missing
+    except Exception as exc:  # noqa: BLE001 - intentionally broad: any missing
         # server dependency (e.g. sentence_transformers) means this box cannot
         # import the collection manager; CI has the full set and runs this test.
         pytest.skip(f"needs the full server dependency set: {exc}")
-    from lasagna.core.config import RAGConfig as _FreshRAGConfig  # noqa: F401
+    from lasagna.core.config import RAGConfig as _FreshRAGConfig  # noqa: F401 - aliased so the fresh config is visibly distinct from the module-level one
 
     sid = _new_id()
     _poison_session_like_the_harness(sid)
