@@ -207,7 +207,11 @@ def test_missing_judge_credentials_stop_before_first_answer(tmp_path, monkeypatc
             "http://",
             "ollama",  # pragma: allowlist secret
             lambda: (lambda req: (_ for _ in ()).throw(httpx.InvalidURL("Invalid URL 'http://'"))),
-            "APIConnectionError",
+            # What names the failure depends on the client libraries: openai 3.3 wrapped
+            # httpx's InvalidURL as APIConnectionError; the set CI resolved on 11-30
+            # (openai 3.60.0, instructor 1.18.0) lets it through as it is. Either
+            # tells the person what is wrong, and the rest of the message is the same.
+            ("APIConnectionError", "InvalidURL"),
         ),
     ],
 )
@@ -245,7 +249,8 @@ def test_unreachable_or_rejected_judge_stops_before_first_answer(
     assert exc_info.value.__cause__ is None
     assert exc_info.value.__suppress_context__ is True
     assert "qwen3:0.6b" in msg, case
-    assert expected_fragment in msg, (case, msg)
+    fragments = (expected_fragment,) if isinstance(expected_fragment, str) else expected_fragment
+    assert any(fragment in msg for fragment in fragments), (case, msg)
     assert "RAG_EVAL_JUDGE_BASE_URL" in msg
     assert "RAG_EVAL_JUDGE_API_KEY" in msg
     if base_url:

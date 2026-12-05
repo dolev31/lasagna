@@ -20,13 +20,38 @@ from pathlib import Path
 SNAPSHOT = Path(__file__).parent / "snapshots" / "openapi.json"
 
 
+def _without_file_format(node):
+    """Drop ``format: binary`` from an uploaded file's schema.
+
+    FastAPI 0.165.1 (2026-12-03) added ``"format": "binary"`` to the schema of
+    an ``UploadFile``, which earlier releases described by ``contentMediaType``
+    alone. It is the same multipart file part to a client, and which one the
+    document says depends on the installed version, which a library's CI does
+    not choose. The snapshot guards the contract, not the generator's wording,
+    so neither side carries the format. Only a file part is touched: a string
+    schema with ``format: binary`` and no ``application/octet-stream`` media
+    type (pydantic writes that for ``bytes``) still shows up as a change.
+    """
+    if isinstance(node, dict):
+        if (
+            node.get("type") == "string"
+            and node.get("format") == "binary"
+            and node.get("contentMediaType") == "application/octet-stream"
+        ):
+            node = {k: v for k, v in node.items() if k != "format"}
+        return {k: _without_file_format(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_without_file_format(v) for v in node]
+    return node
+
+
 def _spec(monkeypatch) -> dict:
     # The optional mounts add no OpenAPI paths, but keep the app as shipped.
     for name in ("RAG_EMBED_MCP", "RAG_CONFIGURATOR", "RAG_REQUIRE_AUTH"):
         monkeypatch.delenv(name, raising=False)
     from lasagna.api.rest.app import create_app
 
-    spec = create_app().openapi()
+    spec = _without_file_format(create_app().openapi())
     spec["info"].pop("version", None)  # the package version, not the contract
     return spec
 
@@ -36,7 +61,7 @@ def test_the_api_matches_the_snapshot(monkeypatch):
     if os.environ.get("LASAGNA_UPDATE_SNAPSHOTS") == "1":
         SNAPSHOT.parent.mkdir(exist_ok=True)
         SNAPSHOT.write_text(json.dumps(current, indent=2, sort_keys=True) + "\n")
-    recorded = json.loads(SNAPSHOT.read_text())
+    recorded = _without_file_format(json.loads(SNAPSHOT.read_text()))
 
     added = sorted(set(current["paths"]) - set(recorded["paths"]))
     removed = sorted(set(recorded["paths"]) - set(current["paths"]))
