@@ -452,22 +452,21 @@ class KnowledgePipeline:
             return
         try:
             from .session_config import get_knowledge_config_manager
+            from .session_config._session_keys import _SERVER_KEYS
 
             mgr = get_knowledge_config_manager()
             # The pipeline's own settings, from its profile and the arm that
             # built it in this process (an embedding arm names its collection),
             # not a client's request: unchecked, as the harness's other writes.
-            # The vector store stays the server's: the profile's full config
-            # carries the packaged settings file's vector_backend (milvus),
-            # which used to land in the session's overrides here and redirect
-            # every non-Milvus stack's benchmark to Milvus
-            # (dolev31/lasagna#32). collection_name is kept: the evaluation
-            # harness names one collection per arm on purpose.
-            config = {
-                k: v
-                for k, v in self._config.items()
-                if k not in ("vector_backend", "vector_backend_config")
-            }
+            # The server's own settings stay the server's: the profile's full
+            # config carries the packaged settings file's server keys
+            # (vector_backend "milvus", a Milvus index_type, ...), which used
+            # to land in the session's overrides here and redirect every
+            # non-Milvus stack's benchmark to Milvus (dolev31/lasagna#32).
+            # Strip the whole set (``_SERVER_KEYS``) bar collection_name: the
+            # evaluation harness names one collection per arm on purpose.
+            server_keys = _SERVER_KEYS - {"collection_name"}
+            config = {k: v for k, v in self._config.items() if k not in server_keys}
             mgr.patch_config(config, session_id=session_id, trusted=True)
         except Exception as e:
             from .strict import strict_stages

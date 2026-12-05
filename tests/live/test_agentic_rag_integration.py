@@ -340,28 +340,15 @@ def pgvector_env():
 def rag_backend_instance(pgvector_env):
     """RAGBackend singleton initialized with pgvector.
 
-    Resets the singleton, creates a fresh RAGBackend with the pgvector
-    backend, and sets the session-level vector_backend override so that
-    per-session backend resolution also returns pgvector.
+    Resets the singleton and creates a fresh RAGBackend. The backend comes
+    from the deployment (``pgvector_env`` sets ``RAG_VECTOR_BACKEND``): a
+    session cannot redirect the vector store (``_SERVER_KEYS``), so
+    per-session resolution returns the same pgvector backend.
     """
     from lasagna.api.rag_backend import RAGBackend, reset_instance
 
     reset_instance()
     backend = RAGBackend()
-
-    # Set the session-level vector_backend override so that
-    # resolve_backend("test_agentic") returns the pgvector backend.
-    # Uses the public set_vector_backend() API which writes to
-    # session_overrides (highest priority in get_resolved_config()).
-    try:
-        from lasagna.core.session_config import (
-            get_knowledge_config_manager,
-        )
-
-        config_mgr = get_knowledge_config_manager()
-        config_mgr.set_vector_backend("pgvector", session_id="test_agentic")
-    except Exception as exc:
-        logging.getLogger(__name__).warning(f"Could not set session vector_backend: {exc}")
 
     yield backend
 

@@ -1691,18 +1691,23 @@ class RAGConfig:
 
     @property
     def metric_type(self) -> str:
+        # A server setting (_SERVER_KEYS), like vector_backend: never a session's.
         return self._get_knowledge_setting(
-            "rag", "metric_type", default=self._config["metric_type"]
+            "rag", "metric_type", default=self._config["metric_type"], skip_session=True
         )
 
     @property
     def index_type(self) -> str:
-        return self._get_knowledge_setting("rag", "index_type", default=self._config["index_type"])
+        # A server setting (_SERVER_KEYS), like vector_backend: never a session's.
+        return self._get_knowledge_setting(
+            "rag", "index_type", default=self._config["index_type"], skip_session=True
+        )
 
     @property
     def index_params(self) -> Dict[str, Any]:
+        # A server setting (_SERVER_KEYS), like vector_backend: never a session's.
         return self._get_knowledge_setting(
-            "rag", "index_params", default=self._config["index_params"]
+            "rag", "index_params", default=self._config["index_params"], skip_session=True
         )
 
     @property
@@ -1728,8 +1733,12 @@ class RAGConfig:
 
     @property
     def embedding_model_fallback(self) -> str:
+        # A server setting (_SERVER_KEYS), like vector_backend: never a session's.
         return self._get_knowledge_setting(
-            "rag", "embedding_model_fallback", default=self._config["embedding_model_fallback"]
+            "rag",
+            "embedding_model_fallback",
+            default=self._config["embedding_model_fallback"],
+            skip_session=True,
         )
 
     @property
