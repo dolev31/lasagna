@@ -160,6 +160,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   written decision, checked by `tests/test_compose_nofile_policy.py`: Milvus
   holds at its default (measured), OpenSearch waits for its measurement, and
   a new backend cannot inherit the default unnoticed.
+- A benchmark run on a non-Milvus stack (e.g. Qdrant) no longer talks to
+  Milvus: the server's own settings (`_SERVER_KEYS` — the vector backend and
+  its config, the index type, parameters and metric, and the embedding
+  fallback model) are never resolved from session or per-query overrides,
+  and `KnowledgePipeline` no longer writes them into a session's overrides.
+  `KnowledgeConfigManager.set_vector_backend()` is removed: it wrote a
+  session override the server now refuses (or silently drops when it merely
+  echoes the deployment), so it could no longer do what it said (#32).
 
 ## [0.3.0] - 2026-11-07
 
