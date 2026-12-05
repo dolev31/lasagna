@@ -106,7 +106,7 @@ VENV_CORE=.venv-ci-core
 # --seed: pip-audit reads the environment through its pip.
 [[ -x "$VENV_CORE/bin/pip" ]] || uv venv -q --seed --python 3.12 "$VENV_CORE"
 uv pip install -q --python "$VENV_CORE/bin/python" -e .
-run "licenses" uvx --quiet pip-licenses --python "$VENV_CORE/bin/python" \
+run "licenses" uvx --quiet pip-licenses@5.5.5 --python "$VENV_CORE/bin/python" \
   --partial-match --fail-on="GPL;AGPL;SSPL" --ignore-packages lasagna-rag
 run "pip-audit" env PIPAPI_PYTHON_LOCATION="$VENV_CORE/bin/python" uvx --quiet pip-audit \
   --skip-editable --progress-spinner off --ignore-vuln PYSEC-2026-3740

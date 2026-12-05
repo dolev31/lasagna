@@ -290,7 +290,7 @@ dev = [
     "pre-commit>=4.3.0",
     "detect-secrets>=1.5",
     "pip-audit>=2.7",
-    "pip-licenses>=5.0",
+    "pip-licenses>=5.0,<6",  # the major of the compliance job's pin; see tests.yml
     "requests>=2.32",
     # Used only by tests/stress. It was a CORE dependency and imported nowhere
     # in src/, so every install carried it to run tests the user does not have.
