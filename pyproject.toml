@@ -185,7 +185,7 @@ eval = [
 # Managed / self-hosted vector databases beyond the embedded default
 vector-backends = [
     "pinecone>=5.0.0",
-# The client warns when it is more than one minor version away from the
+    # The client warns when it is more than one minor version away from the
     # server ("Major versions should match and minor version difference
     # must not exceed 1"). backends/qdrant.yml pins the server at v1.13.2,
     # so the client stays in [1.13, 1.15): within one minor of the server,

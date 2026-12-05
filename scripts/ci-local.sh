@@ -40,7 +40,7 @@ fi
 
 step "environment"
 [[ -x "$PY" ]] || uv venv -q --python 3.12 "$VENV"
-uv pip install -q --python "$PY" -e ".[eval]" --group dev "qdrant-client>=1.7.0"
+uv pip install -q --python "$PY" -e ".[eval]" --group dev "qdrant-client>=1.13,<1.15"
 # The plugin-template step installs the template into this venv. CI runs the
 # suite where it is not installed, and an installed plugin adds a benchmark and
 # a reranker that the README and catalogue counts do not include, so remove it

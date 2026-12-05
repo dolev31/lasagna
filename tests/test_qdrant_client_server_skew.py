@@ -91,3 +91,39 @@ def test_client_bound_stays_within_one_minor_of_the_server():
         f"image install a client more than one minor ahead of server "
         f"{server_major}.{server_minor}"
     )
+
+
+def _specifier_in(path: Path) -> str:
+    """The qdrant-client version specifier a file installs, comments ignored."""
+    lines = path.read_text().splitlines()
+    code = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
+    found = re.findall(r"qdrant-client([^\"\s]+)", code)
+    assert found, f"{path} installs no qdrant-client"
+    assert len(set(found)) == 1, f"{path} names more than one specifier: {found}"
+    return found[0]
+
+
+def test_ci_and_local_script_install_the_same_bound():
+    """CI and scripts/ci-local.sh must test the pairing production ships.
+
+    Both installed ``qdrant-client>=1.7.0`` -- the unbounded client this
+    change removes -- so the live Qdrant leg exercised a client/server
+    pairing the image no longer has. The three specifiers (the extra, the
+    workflow, the local script) are one decision; this fails when they
+    drift apart.
+    """
+    with (REPO_ROOT / "pyproject.toml").open("rb") as handle:
+        project = tomllib.load(handle)
+    requirements = project["project"]["optional-dependencies"]["vector-backends"]
+    line = next(req for req in requirements if req.startswith("qdrant-client"))
+    declared = line.removeprefix("qdrant-client")
+
+    installed = {
+        ".github/workflows/tests.yml": _specifier_in(
+            REPO_ROOT / ".github" / "workflows" / "tests.yml"
+        ),
+        "scripts/ci-local.sh": _specifier_in(REPO_ROOT / "scripts" / "ci-local.sh"),
+    }
+    assert set(installed.values()) == {declared}, (
+        f"pyproject declares qdrant-client{declared} but installs name {installed}"
+    )
