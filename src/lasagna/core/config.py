@@ -141,6 +141,22 @@ def env_flag(name: str, default: bool = False) -> bool:
     return default
 
 
+def _plain(value: Any) -> Any:
+    """A settings value as plain dicts and lists, with dynaconf's nesting gone.
+
+    ``DataDict.to_dict()`` is deprecated (removed in dynaconf 4.0) and warns on
+    every call, and ``dict(data_dict)``, the replacement it names, is shallow:
+    the nested tables stay ``DataDict``. This walks the nesting itself, reading
+    each value by its key as ``to_dict()`` did: ``items()`` hands back a lazy
+    setting (``@format``, ``@jinja``) unevaluated, and ``value[k]`` evaluates it.
+    """
+    if isinstance(value, dict):
+        return {k: _plain(value[k]) for k in value}
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    return value
+
+
 class ConfigError(ValueError):
     """A setting has a value it cannot take. The message names it and the fix."""
 
@@ -975,9 +991,11 @@ class RAGConfig:
             rag_settings = {}
 
         # Ensure rag_settings is a dict
-        if hasattr(rag_settings, "to_dict"):
+        if isinstance(rag_settings, dict):
+            rag_settings = _plain(rag_settings)
+        elif hasattr(rag_settings, "to_dict"):
             rag_settings = rag_settings.to_dict()
-        elif not isinstance(rag_settings, dict):
+        else:
             rag_settings = {}
 
         # Default configuration
@@ -1327,9 +1345,11 @@ class RAGConfig:
         # Also merge settings from settings.lasagna.toml if available
         # This ensures settings.lasagna.toml values are used when settings.memory.rag doesn't override them
         knowledge_rag = self._knowledge_settings.get("rag", {})
-        if hasattr(knowledge_rag, "to_dict"):
+        if isinstance(knowledge_rag, dict):
+            knowledge_rag = _plain(knowledge_rag)
+        elif hasattr(knowledge_rag, "to_dict"):
             knowledge_rag = knowledge_rag.to_dict()
-        elif not isinstance(knowledge_rag, dict):
+        else:
             knowledge_rag = {}
         self._check_settings_file(knowledge_rag, default_config)
 
@@ -3046,6 +3066,8 @@ class RAGConfig:
         """How many retrieved chunks are kept: a fixed count, or cut at a score gap."""
         ccr = self._get_knowledge_setting("rag", "chunk_cite_retrieval", default=None)
         if ccr:
+            if isinstance(ccr, dict):
+                return _plain(ccr)
             if hasattr(ccr, "to_dict"):
                 return ccr.to_dict()
             return ccr
