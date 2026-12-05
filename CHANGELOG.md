@@ -8,6 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Building the configuration raises no dynaconf deprecation warning.**
+  `DataDict.to_dict()` (deprecated, removed in dynaconf 4.0) was called on the
+  settings tables the first time a process built its configuration, so an
+  import that builds it failed when warnings are errors, and a test run failed
+  or passed with its shuffle seed. The tables are now read into plain dicts and
+  lists with the same values as before, nested tables and `@format` / `@jinja`
+  settings included, which `dict()` would leave as they were.
 - Contextual enrichment, graph extraction and RAPTOR call the configured LLM
   provider, Ollama included, through one helper (`get_ingest_llm`). Each built
   an OpenAI client of its own, so with only `OLLAMA_BASE_URL` set a
