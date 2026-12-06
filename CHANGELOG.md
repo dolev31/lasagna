@@ -8,6 +8,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Building the configuration raises no dynaconf deprecation warning.**
+  `DataDict.to_dict()` (deprecated, removed in dynaconf 4.0) was called on the
+  settings tables the first time a process built its configuration, so an
+  import that builds it failed when warnings are errors, and a test run failed
+  or passed with its shuffle seed. The tables are now read into plain dicts and
+  lists with the same values as before, nested tables and `@format` / `@jinja`
+  settings included, which `dict()` would leave as they were.
+- Contextual enrichment, graph extraction and RAPTOR call the configured LLM
+  provider, Ollama included, through one helper (`get_ingest_llm`). Each built
+  an OpenAI client of its own, so with only `OLLAMA_BASE_URL` set a
+  `max_quality` corpus was ingested with no context and no graph. Enrichment
+  also called a chat model's `generate` with a string and kept every chunk
+  unchanged; it now calls `invoke`. A chunk whose enrichment fails during a
+  benchmark is counted for the corpus and named in the bundle as a
+  `contextual_retrieval` fallback, which `lasagna results validate --strict`
+  refuses (#49).
 - **A reasoning model can generate (#114).** The harness's generator and every
   loop asked for at most 1000 output tokens, and nothing raised it, so a
   reasoning model's answer could come back empty, and a task failed with "could
@@ -152,7 +168,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exact base name. The lookup now matches mode-suffixed keys for any metric.
   Earlier results never contained these metrics, so comparisons with results
   from earlier versions cannot use them, and the metrics version is now 1.9.
-
+  
 ## [0.3.0] - 2026-11-07
 
 Chat with a corpus from any OpenAI client, a knowledge graph every process

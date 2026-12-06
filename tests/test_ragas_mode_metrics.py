@@ -1,58 +1,133 @@
-"""Test that Lasagna can extract scores from RAGAS result keys."""
+"""Mode-suffixed RAGAS metrics resolve in aggregate and per-sample extraction.
 
+RAGAS returns any ``ModeMetric`` under ``name(mode=...)`` (for example,
+``factual_correctness(mode=f1)`` and ``noise_sensitivity(mode=relevant)``).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+import httpx
+import openai
 import pytest
-from ragas.metrics import FactualCorrectness, Faithfulness, NoiseSensitivity
 
-from lasagna.knowledge_evaluation_sdk.ragas_evaluator import _extract_score
+from lasagna.knowledge_evaluation_sdk.ragas_evaluator import (
+    METRIC_MAP,
+    RAGASEvaluator,
+    _extract_score,
+    _find_ragas_key,
+    _import_ragas,
+)
 
-
-def test_extract_score_for_factual_correctness_mode_f1():
-    """RAGAS returns factual correctness as 'factual_correctness(mode=f1)'.
-    Must be able to read this score when asked for 'factual_correctness'.
-    """
-    # 1 Real RAGAS metric object
-    metric = FactualCorrectness()
-    # Its real key is: 'factual_correctness(mode=f1)'
-    real_ragas_key = f"{metric.name}(mode={metric.mode})"
-
-    # 2 Simulate RAGAS returning a score of 0.85 under that key
-    ragas_output = {real_ragas_key: [0.85]}
-
-    # 3 Lasagna asks for 'factual_correctness' and should get 0.85
-    score = _extract_score(ragas_output, "factual_correctness")
-    assert score == 0.85
+pytest.importorskip("ragas")
 
 
-def test_extract_score_for_noise_sensitivity_mode_relevant():
-    """RAGAS returns noise sensitivity as 'noise_sensitivity(mode=relevant)'.
-     Must be able to read this score when asked for 'noise_sensitivity'.
-    """
-    metric = NoiseSensitivity()
-    # Its real key is: 'noise_sensitivity(mode=relevant)'
-    real_ragas_key = f"{metric.name}(mode={metric.mode})"
+def _ragas_result_key(metric: object) -> str:
+    """Derive the exact key ``ragas.evaluate`` stores for ``metric``."""
+    from ragas.metrics.base import ModeMetric
 
-    ragas_output = {real_ragas_key: [0.30]}
-
-    score = _extract_score(ragas_output, "noise_sensitivity")
-    assert score == 0.30
+    if isinstance(metric, ModeMetric):
+        return f"{metric.name}(mode={metric.mode})"
+    return metric.name
 
 
-def test_extract_score_for_metric_without_mode():
-    """Standard metrics like Faithfulness don't have a mode.
-    They should continue working as normal.
-    """
-    metric = Faithfulness()
-    real_ragas_key = metric.name  # 'faithfulness'
+@pytest.mark.parametrize("metric_name,class_name", list(METRIC_MAP.items()))
+def test_every_metric(metric_name: str, class_name: str):
+    """Every metric in METRIC_MAP is extracted under the key RAGAS itself gives it."""
+    classes = _import_ragas()
+    metric = classes[class_name]()
+    ragas_key = _ragas_result_key(metric)
+    assert _extract_score({ragas_key: [0.85]}, metric_name) == pytest.approx(0.85)
 
-    ragas_output = {real_ragas_key: [0.95]}
 
-    score = _extract_score(ragas_output, "faithfulness")
-    assert score == 0.95
+@pytest.mark.parametrize(
+    "metric_name,class_name,mode",
+    [
+        ("factual_correctness", "FactualCorrectness", "precision"),
+        ("factual_correctness", "FactualCorrectness", "recall"),
+        ("noise_sensitivity", "NoiseSensitivity", "irrelevant"),
+    ],
+)
+def test_overridden_mode_metrics_resolve(metric_name: str, class_name: str, mode: str):
+    """Every metric in METRIC_MAP is extracted under the key RAGAS itself gives it, regardless of mode."""
+    classes = _import_ragas()
+    metric = classes[class_name](mode=mode)
+    ragas_key = _ragas_result_key(metric)
+    assert _extract_score({ragas_key: [0.42]}, metric_name) == pytest.approx(0.42)
 
-def test_dataframe_columns_resolve_for_mode_metrics():
-    """Verify that DataFrame columns with mode suffixes map correctly to metric names."""
-    from lasagna.knowledge_evaluation_sdk.ragas_evaluator import _find_ragas_key
 
+def _mock_judge_response(request: httpx.Request) -> httpx.Response:
+    """Reply to RAGAS FactualCorrectness (claim decomposition + NLI) requests."""
+    body = json.loads(request.content)
+    prompt = "\n".join(str(m.get("content", "")) for m in body.get("messages", []))
+
+    if "Decompose" in prompt:
+        match = re.findall(r"response:\s*(.+)", prompt)
+        text = match[-1].strip() if match else "claim"
+        payload = {"claims": [text]}
+    else:
+        verdict = 1 if "Warsaw" in prompt else 0
+        payload = {
+            "statements": [
+                {
+                    "statement": "claim",
+                    "reason": "matches" if verdict else "contradicts",
+                    "verdict": verdict,
+                }
+            ]
+        }
+
+    return httpx.Response(
+        200,
+        json={
+            "id": "chatcmpl-mock",
+            "object": "chat.completion",
+            "created": 0,
+            "model": body.get("model", "gpt-4o-mini"),
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {"role": "assistant", "content": json.dumps(payload)},
+                }
+            ],
+            "usage": {"prompt_tokens": 50, "completion_tokens": 20},
+        },
+    )
+
+
+def test_factual_correctness_with_real_ragas(monkeypatch):
+    """Run real ``ragas.evaluate`` over ``httpx.MockTransport`` and check aggregate + per-sample."""
+    from ragas.llms import llm_factory
+
+    monkeypatch.setenv("LASAGNA_LLM_CACHE", "off")
+    client = openai.OpenAI(
+        api_key="sk-mock",  # pragma: allowlist secret
+        base_url="http://judge.invalid/v1",
+        max_retries=0,
+        http_client=httpx.Client(transport=httpx.MockTransport(_mock_judge_response)),
+    )
+    judge = llm_factory("gpt-4o-mini", client=client)
+
+    result = RAGASEvaluator(llm=judge).evaluate_detailed(
+        questions=["Where was Marie Curie born?", "Who wrote Hamlet?"],
+        answers=["Marie Curie was born in Warsaw.", "Charles Dickens wrote Hamlet."],
+        contexts=[["Marie Curie was born in Warsaw."], ["Hamlet was written by Shakespeare."]],
+        ground_truths=["Marie Curie was born in Warsaw.", "William Shakespeare wrote Hamlet."],
+        metrics=["factual_correctness"],
+    )
+
+    assert result.failed_metrics == []
+    assert result.aggregate["factual_correctness"] == pytest.approx(0.5)
+    assert len(result.per_sample) == 2
+    assert result.per_sample[0]["factual_correctness"] == pytest.approx(1.0)
+    assert result.per_sample[1]["factual_correctness"] == pytest.approx(0.0)
+
+
+def test_dataframe_columns():
+    """Extract the metric in dataframe columns."""
     columns = [
         "user_input",
         "response",
@@ -60,7 +135,6 @@ def test_dataframe_columns_resolve_for_mode_metrics():
         "noise_sensitivity(mode=relevant)",
         "faithfulness",
     ]
-
     assert _find_ragas_key("factual_correctness", columns) == "factual_correctness(mode=f1)"
     assert _find_ragas_key("noise_sensitivity", columns) == "noise_sensitivity(mode=relevant)"
     assert _find_ragas_key("faithfulness", columns) == "faithfulness"
