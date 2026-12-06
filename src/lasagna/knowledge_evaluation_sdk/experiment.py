@@ -1322,6 +1322,45 @@ def _check_benchmarks_exist(specs: List[BenchmarkSpec]) -> None:
         raise ValueError(f"Unknown {noun} {names}. `lasagna benchmark list` shows them all.")
 
 
+def _hidden_split_message(name: str, split: str, adapter: Any) -> str:
+    """What a run asked for a split with hidden answers is told: which split to use."""
+    from .benchmarks._base import default_split_of, hidden_answer_splits_of
+
+    hidden = hidden_answer_splits_of(adapter)
+    use = default_split_of(adapter)
+    others = [s for s in adapter.available_splits() if s not in hidden]
+    if use not in hidden:
+        advice = f"Use split: {use!r} (`--split {use}` on the command line)."
+    elif others:
+        advice = f"It offers {', '.join(others)}, which have answers."
+    else:
+        advice = "It has no split with answers to run on."
+    if split == "test":
+        advice += " A benchmark entry that names no split uses 'test'."
+    return (
+        f"Benchmark {name!r} keeps the answers of its {split!r} split hidden (the dataset "
+        f"holds them for a leaderboard), so every answer would be scored against an empty "
+        f"or placeholder reference. {advice}"
+    )
+
+
+def _check_splits_keep_answers(specs: List[BenchmarkSpec]) -> None:
+    """Refuse a split whose answers the dataset hides, before any task starts.
+
+    ``test`` is the split a sweep used when it named none, and ``kilt/*``,
+    ``triviaqa`` and ``ms_marco`` keep their test answers back: a run scored
+    its generations against an empty reference (or the string ``<unk>``) and
+    reported the numbers (dolev31/lasagna#119).
+    """
+    from .benchmarks import benchmark_registry
+    from .benchmarks._base import hidden_answer_splits_of
+
+    for spec in specs:
+        adapter = benchmark_registry.get(spec.name)
+        if spec.split in hidden_answer_splits_of(adapter):
+            raise ValueError(_hidden_split_message(spec.name, spec.split, adapter))
+
+
 def _check_profiles(pipeline_configs: List[Dict[str, Any]], base_profile: str = "") -> None:
     """Refuse an unknown profile name before any corpus is ingested.
 
@@ -2317,6 +2356,7 @@ class Experiment:
 
         prepare_local_benchmarks(cfg.benchmarks, cfg.base_dir, cfg.tracks)
         _check_benchmarks_exist(cfg.benchmarks)
+        _check_splits_keep_answers(cfg.benchmarks)
         pipeline_configs = _generate_pipeline_configs(cfg.pipeline)
         tasks: List[BenchmarkTask] = []
 

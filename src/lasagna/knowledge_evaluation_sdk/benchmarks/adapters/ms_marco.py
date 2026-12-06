@@ -61,6 +61,11 @@ class MSMARCOAdapter(BaseBenchmarkAdapter):
     def available_splits(self) -> List[str]:
         return ["train", "validation", "test"]
 
+    def hidden_answer_splits(self) -> List[str]:
+        # MS MARCO ships the test questions with no answers: the converter
+        # builds no sample from any of them.
+        return ["test"]
+
 
 def register(registry: "BenchmarkRegistry") -> None:
     registry.register_adapter("ms_marco", MSMARCOAdapter())

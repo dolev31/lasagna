@@ -247,9 +247,49 @@ class BaseBenchmarkAdapter(ABC):
         """Splits this benchmark supports."""
         return ["test"]
 
+    def hidden_answer_splits(self) -> List[str]:
+        """Offered splits whose answers the dataset keeps for a leaderboard.
+
+        Their questions are there and their answers are empty or a
+        placeholder (KILT leaves them empty, TriviaQA writes ``<unk>``), so a
+        run scored on one compares every answer with nothing. A run stops
+        before it starts on one (``Experiment.generate_tasks``).
+        """
+        return []
+
+    def default_split(self) -> str:
+        """The split a run uses when none is named.
+
+        ``test``, as every benchmark has always used, unless the benchmark
+        has no ``test`` with answers (its answers are hidden, or it offers
+        none): then ``validation``, where the dataset offers it.
+        """
+        offered = self.available_splits()
+        if "test" in offered and "test" not in self.hidden_answer_splits():
+            return "test"
+        if "validation" in offered and "validation" not in self.hidden_answer_splits():
+            return "validation"
+        return "test"
+
     def available_filters(self) -> Dict[str, List[str]]:
         """Filterable dimensions and their legal values.
 
         Example: ``{"difficulty": ["easy", "medium", "hard"]}``
         """
         return {}
+
+
+def hidden_answer_splits_of(adapter: Any) -> List[str]:
+    """``adapter.hidden_answer_splits()``, for an adapter that does not define it.
+
+    The private-data adapters are not ``BaseBenchmarkAdapter`` subclasses, and
+    a registered one may be written without the method: it hides nothing.
+    """
+    method = getattr(adapter, "hidden_answer_splits", None)
+    return list(method()) if callable(method) else []
+
+
+def default_split_of(adapter: Any) -> str:
+    """``adapter.default_split()``, or ``test`` for an adapter that does not define it."""
+    method = getattr(adapter, "default_split", None)
+    return method() if callable(method) else "test"
