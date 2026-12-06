@@ -49,11 +49,12 @@ Arms with no published target, from the same sweep:
 [results.csv](results.csv) has every measured number to four decimals, with the
 query count and where the numbers come from: the run date, the package and
 metrics versions, and the commit they were produced at. These numbers were
-produced on 2026-11-13 at commit 87bb414, from that commit's source tree, under
-`METRICS_VERSION` 1.8 (87bb414 is a commit on the branch of #103, the pull
-request that moved the version to 1.8, before its squash merge: fetch it with
-`git fetch origin pull/103/head`). Earlier runs gave the same numbers to four decimals: at 6ec26ff and
-5b5d779 on 2026-10-17, under 1.7, and the first run, on 2026-10-10.
+produced on 2026-12-06 at commit 97bb4db, from that commit's source tree, under
+`METRICS_VERSION` 1.9 (97bb4db is a commit on the branch of #123, the pull
+request that moved the version to 1.9, before its squash merge: fetch it with
+`git fetch origin pull/123/head`). Earlier runs gave the same numbers to four
+decimals: at 87bb414 on 2026-11-13 under 1.8 (on #103), at 6ec26ff and
+5b5d779 on 2026-10-17 under 1.7, and the first run on 2026-10-10.
 
 ## Rerun it
 

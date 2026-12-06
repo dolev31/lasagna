@@ -187,6 +187,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   no split, stops before any task with a message naming the split to use, and
   `lasagna benchmark info` marks the hidden splits. `musique` no longer offers
   a `test` split its dataset does not have.
+- **`factual_correctness` and `noise_sensitivity` are reported (#115).** The
+  evaluation harness requested `factual_correctness` and `noise_sensitivity`
+  from RAGAS, but both were dropped from results because RAGAS returns metrics
+  with a mode as `name(mode=...)` (e.g. `factual_correctness(mode=f1)` and
+  `noise_sensitivity(mode=relevant)`) while the key lookup looked only for the
+  exact base name. The lookup now matches mode-suffixed keys for any metric.
+  Earlier results never contained these metrics, so comparisons with results
+  from earlier versions cannot use them, and the metrics version is now 1.9.
 
 ## [0.3.0] - 2026-11-07
 
