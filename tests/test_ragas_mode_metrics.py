@@ -51,7 +51,7 @@ def test_every_metric(metric_name: str, class_name: str):
     ],
 )
 def test_overridden_mode_metrics_resolve(metric_name: str, class_name: str, mode: str):
-    """Every metric in METRIC_MAP is extracted under the key RAGAS itself gives it, regardless of mode."""
+    """Mode metrics with a non-default mode resolve under their overridden mode key."""
     classes = _import_ragas()
     metric = classes[class_name](mode=mode)
     ragas_key = _ragas_result_key(metric)

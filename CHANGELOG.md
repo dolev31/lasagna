@@ -160,7 +160,34 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   written decision, checked by `tests/test_compose_nofile_policy.py`: Milvus
   holds at its default (measured), OpenSearch waits for its measurement, and
   a new backend cannot inherit the default unnoticed.
-  - **`factual_correctness` and `noise_sensitivity` are reported (#115).** The
+- The `vector-backends` extra now bounds `qdrant-client` to `>=1.13,<1.15`,
+  matching the stack's Qdrant server (`qdrant/qdrant:v1.13.2` in
+  `backends/qdrant.yml`). The client warns on every connection when it is
+  more than one minor version away from the server, and the image was
+  silently drifting to the newest client (1.20) while the server stayed
+  pinned; a new test fails if the two drift apart again. CI and
+  `scripts/ci-local.sh` install the same bound (they had `>=1.7.0`, testing
+  a pairing production no longer has), and every store in `backends/*.yml`
+  now carries a written client/server version decision, checked by
+  `tests/test_store_client_version_policy.py`: Qdrant is bounded, the rest
+  wait for their measurement, and a new backend cannot arrive unnoticed.
+- **A split whose answers are hidden is never scored as if it had them
+  (#119).** `lasagna benchmark run` took `test` when no split was named, and
+  `kilt/nq`, `kilt/triviaqa`, `triviaqa` and `hotpotqa` keep their test
+  answers back (KILT leaves them empty, TriviaQA writes `<unk>`, HotpotQA's
+  are all missing), so a run scored every answer against an empty reference
+  and printed numbers; `ms_marco`'s `test` has no answers either. An adapter
+  now says which of its splits hide their answers (`hidden_answer_splits()`)
+  and which split a run starts from (`default_split()`: `test`, or
+  `validation` when `test` is hidden or the dataset has none). `lasagna
+  benchmark run` without `--split` uses it and says which split it chose, so
+  `musique`, `natural_questions`, `squad_v2` and `2wikimultihopqa`, whose
+  datasets have no `test`, now run on `validation` instead of stopping. A run
+  asked for a hidden split, from the command line or a sweep entry that names
+  no split, stops before any task with a message naming the split to use, and
+  `lasagna benchmark info` marks the hidden splits. `musique` no longer offers
+  a `test` split its dataset does not have.
+- **`factual_correctness` and `noise_sensitivity` are reported (#115).** The
   evaluation harness requested `factual_correctness` and `noise_sensitivity`
   from RAGAS, but both were dropped from results because RAGAS returns metrics
   with a mode as `name(mode=...)` (e.g. `factual_correctness(mode=f1)` and
@@ -698,11 +725,11 @@ queries). Checkpoints from 0.1.0a1 do not resume.
 
 Each is removed in 0.2.0.
 
-| Old                                                                           | New                                       |
-| ----------------------------------------------------------------------------- | ----------------------------------------- |
-| `lasagna benchmark compare`                                                   | `lasagna results compare`                 |
-| `lasagna benchmark leaderboard`                                               | `lasagna results leaderboard`             |
-| `lasagna results interaction --bootstrap`                                     | `--resamples`                             |
+| Old | New |
+| --- | --- |
+| `lasagna benchmark compare` | `lasagna results compare` |
+| `lasagna benchmark leaderboard` | `lasagna results leaderboard` |
+| `lasagna results interaction --bootstrap` | `--resamples` |
 | `from lasagna import <name>`, for the 56 names dropped from `lasagna.__all__` | the module the `DeprecationWarning` names |
 
 The unversioned `/api/config/knowledge` routes are for the configurator page;
