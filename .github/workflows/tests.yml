@@ -38,12 +38,13 @@ env:
 # release on GitHub's schedule, and the first run after the move would install
 # other system libraries and Python builds with no commit to point at. Move all
 # jobs together, in both workflows (tests/test_ci_jobs_run_on_a_pinned_runner.py).
-# Every action is named by the commit it was reviewed at, with the release in a
-# comment (tests/test_workflow_actions_are_pinned_to_a_commit.py). A tag such as
-# `@v5` can be moved onto other code by whoever can push to that repository, and
-# this workflow runs on every pull request. To move one, resolve the new release
-# with `gh api repos/OWNER/REPO/commits/vX.Y.Z --jq .sha`, change the commit and
-# the comment together, in all four workflows.
+
+# Every action is pinned to a commit, with the release in a comment
+# (tests/test_workflow_actions_are_pinned_to_a_commit.py). A tag such as `@v5`
+# can be moved onto other code by whoever can push to that repository, and this
+# workflow runs on every pull request. To move one, resolve the new release with
+# `gh api repos/OWNER/REPO/commits/vX.Y.Z --jq .sha`, then change the commit and
+# the comment together everywhere that action appears under `.github/` and `hub/`.
 jobs:
   lint:
     name: Lint
