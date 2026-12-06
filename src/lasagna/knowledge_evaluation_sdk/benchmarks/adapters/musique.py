@@ -66,7 +66,9 @@ class MuSiQueAdapter(BaseBenchmarkAdapter):
         ]
 
     def available_splits(self) -> List[str]:
-        return ["train", "validation", "test"]
+        # dgslibisey/MuSiQue has train and validation only: its test answers
+        # are held back, so the dataset has no such split.
+        return ["train", "validation"]
 
 
 def register(registry: "BenchmarkRegistry") -> None:

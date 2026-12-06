@@ -194,7 +194,7 @@ jobs:
       # parameter skips -- so the job named "vector backend conformance"
       # exercised only Milvus while reporting a pass for all of them.
       - name: Install in-process vector backends
-        run: uv pip install --system "qdrant-client>=1.7.0"
+        run: uv pip install --system "qdrant-client>=1.13,<1.15"
 
       - name: Vector backend conformance (in-process backends)
         env:
@@ -429,10 +429,26 @@ jobs:
       # venv -- never the dependency closure installed on the line above -- and
       # returned 0 unconditionally. Two independent reasons this gate could not
       # fail, in the same three lines.
+      #
+      # Pinned, as ruff, mypy and detect-secrets are. pip-licenses 6.0 (2026-12-02;
+      # 6.0.1 too) reads a package's whole `License` metadata field by default,
+      # where 5.x read its trove classifier. scipy's field has long held its
+      # whole LICENSE.txt (about 50,000 characters), which quotes the notices of
+      # the runtime libraries its Linux wheels bundle: libquadmath (LGPL-2.1) and
+      # libgcc (GPL-3.0 with the GCC runtime exception). `--partial-match` read
+      # "GPL" in that text, and this job failed on every pull request with no
+      # change in this repository. scipy's classifier is "BSD License", and those
+      # libraries are shared objects its wheel loads, not code Lasagna copies, so
+      # the Apache-2.0 claim holds. Move to 6.x on purpose: `--from=classifier`
+      # exits 0 with 6.0.1, but 103 of the core closure's 173 packages declare
+      # no licence classifier and read UNKNOWN, which would blind the gate to
+      # most of them, so decide what it should read first.
+      # `tests/test_licence_gate_pins_one_version.py` keeps the pin here and in
+      # scripts/ci-local.sh equal.
       - name: Check dependency licenses
         run: |
           uv pip install --system -e .
-          uvx pip-licenses --python "$(which python)" \
+          uvx pip-licenses@5.5.5 --python "$(which python)" \
             --partial-match --fail-on="GPL;AGPL;SSPL" \
             --ignore-packages lasagna-rag
 

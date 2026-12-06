@@ -122,6 +122,18 @@ def _ask(client, **kwargs):
     )
 
 
+def _says(caught, text):
+    """Assert the route's own message is in the response the client got.
+
+    `str(error)` is the openai SDK's wording, and it moves: in the release CI
+    resolved on 2026-11-30 (openai 3.60.0; 3.3.0 on 11-24) it is only "Error
+    code: 400", because the SDK appends the body's `error.message` and this
+    route's body is `{"detail": ...}`. The body is what the route promises, so
+    read that. Six of these tests failed on `main` with no change here.
+    """
+    assert text in caught.value.response.text
+
+
 def test_an_openai_client_gets_an_answer_with_its_citations(served):
     s = served()
     reply = _ask(s.client)
@@ -215,16 +227,18 @@ def test_a_session_with_no_documents_gets_the_note_search_gives(served, monkeypa
 )
 def test_what_is_not_served_is_refused_not_ignored(served, extra, says):
     s = served()
-    with pytest.raises(openai.BadRequestError, match=says):
+    with pytest.raises(openai.BadRequestError) as caught:
         _ask(s.client, **extra)
+    _says(caught, says)
 
 
 def test_a_conversation_without_a_user_question_is_refused(served):
     s = served()
-    with pytest.raises(openai.BadRequestError, match="no user message"):
+    with pytest.raises(openai.BadRequestError) as caught:
         s.client.chat.completions.create(
             model="lasagna", messages=[{"role": "system", "content": "Be brief."}]
         )
+    _says(caught, "no user message")
 
 
 def test_no_llm_is_a_503_that_says_how_to_configure_one(served, monkeypatch):
@@ -238,7 +252,7 @@ def test_no_llm_is_a_503_that_says_how_to_configure_one(served, monkeypatch):
     with pytest.raises(openai.InternalServerError) as caught:
         _ask(s.client)
     assert caught.value.status_code == 503
-    assert "No LLMProvider configured" in str(caught.value)
+    _says(caught, "No LLMProvider configured")
 
 
 def test_a_quota_is_a_429_as_on_search(served):
@@ -294,11 +308,12 @@ def test_the_inputs_are_bounded_as_on_search(served):
         s.client.chat.completions.create(
             model="m" * 257, messages=[{"role": "user", "content": "tides?"}]
         )
-    with pytest.raises(openai.BadRequestError, match="limit is 10000, as on /search"):
+    with pytest.raises(openai.BadRequestError) as caught:
         s.client.chat.completions.create(
             model="lasagna", messages=[{"role": "user", "content": "q" * 10001}]
         )
-    with pytest.raises(openai.BadRequestError, match="system instructions"):
+    _says(caught, "limit is 10000, as on /search")
+    with pytest.raises(openai.BadRequestError) as caught:
         s.client.chat.completions.create(
             model="lasagna",
             messages=[
@@ -306,6 +321,7 @@ def test_the_inputs_are_bounded_as_on_search(served):
                 {"role": "user", "content": "tides?"},
             ],
         )
+    _says(caught, "system instructions")
     assert s.backend.calls == []
 
 

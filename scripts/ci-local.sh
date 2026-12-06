@@ -40,7 +40,7 @@ fi
 
 step "environment"
 [[ -x "$PY" ]] || uv venv -q --python 3.12 "$VENV"
-uv pip install -q --python "$PY" -e ".[eval]" --group dev "qdrant-client>=1.7.0"
+uv pip install -q --python "$PY" -e ".[eval]" --group dev "qdrant-client>=1.13,<1.15"
 # The plugin-template step installs the template into this venv. CI runs the
 # suite where it is not installed, and an installed plugin adds a benchmark and
 # a reranker that the README and catalogue counts do not include, so remove it
@@ -106,7 +106,7 @@ VENV_CORE=.venv-ci-core
 # --seed: pip-audit reads the environment through its pip.
 [[ -x "$VENV_CORE/bin/pip" ]] || uv venv -q --seed --python 3.12 "$VENV_CORE"
 uv pip install -q --python "$VENV_CORE/bin/python" -e .
-run "licenses" uvx --quiet pip-licenses --python "$VENV_CORE/bin/python" \
+run "licenses" uvx --quiet pip-licenses@5.5.5 --python "$VENV_CORE/bin/python" \
   --partial-match --fail-on="GPL;AGPL;SSPL" --ignore-packages lasagna-rag
 run "pip-audit" env PIPAPI_PYTHON_LOCATION="$VENV_CORE/bin/python" uvx --quiet pip-audit \
   --skip-editable --progress-spinner off --ignore-vuln PYSEC-2026-3740

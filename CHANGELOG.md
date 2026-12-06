@@ -160,7 +160,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   written decision, checked by `tests/test_compose_nofile_policy.py`: Milvus
   holds at its default (measured), OpenSearch waits for its measurement, and
   a new backend cannot inherit the default unnoticed.
-- **`factual_correctness` and `noise_sensitivity` are reported (#115).** The
+  - **`factual_correctness` and `noise_sensitivity` are reported (#115).** The
   evaluation harness requested `factual_correctness` and `noise_sensitivity`
   from RAGAS, but both were dropped from results because RAGAS returns metrics
   with a mode as `name(mode=...)` (e.g. `factual_correctness(mode=f1)` and
@@ -168,7 +168,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exact base name. The lookup now matches mode-suffixed keys for any metric.
   Earlier results never contained these metrics, so comparisons with results
   from earlier versions cannot use them, and the metrics version is now 1.9.
-  
+
 ## [0.3.0] - 2026-11-07
 
 Chat with a corpus from any OpenAI client, a knowledge graph every process

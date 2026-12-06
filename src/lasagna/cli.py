@@ -1978,7 +1978,11 @@ def benchmark_info(
         panel_text += f"Paper: {info.paper}\n"
     if info.license:
         panel_text += f"License: {info.license}\n"
-    panel_text += f"Splits: {', '.join(splits)}\n"
+    from .knowledge_evaluation_sdk.benchmarks._base import hidden_answer_splits_of
+
+    hidden = hidden_answer_splits_of(adapter)
+    shown = [f"{s} (answers hidden)" if s in hidden else s for s in splits]
+    panel_text += f"Splits: {', '.join(shown)}\n"
     if filters:
         panel_text += f"Filters: {filters}\n"
     if info.tags:
@@ -2006,7 +2010,13 @@ def benchmark_run(
         help="auto, live (retrieve from the benchmark's corpus) or generation_only "
         "(answer from the gold passages).",
     ),
-    split: str = typer.Option("test", "--split", help="Dataset split."),
+    split: Optional[str] = typer.Option(
+        None,
+        "--split",
+        help="Dataset split. Default: test, or validation where the benchmark has no test "
+        "split with answers (kilt, triviaqa, hotpotqa, musique, ...).",
+        show_default=False,
+    ),
     output: Optional[str] = typer.Option(
         None, "--output", "-o", help="Output directory (default: a new folder under ~/.lasagna)."
     ),
@@ -2068,6 +2078,29 @@ def benchmark_run(
     # its task, and printed every registered name without the one meant.
     if "name" in bench:
         _require_benchmark(name)
+        from .knowledge_evaluation_sdk.benchmarks import benchmark_registry
+        from .knowledge_evaluation_sdk.benchmarks._base import (
+            default_split_of,
+            hidden_answer_splits_of,
+        )
+        from .knowledge_evaluation_sdk.experiment import _check_splits_keep_answers
+
+        adapter = benchmark_registry.get(name)
+        if split is None:
+            # test, as always, unless its answers are hidden (or it has none).
+            split = default_split_of(adapter)
+            if split != "test":
+                why = (
+                    "its test answers are hidden"
+                    if "test" in hidden_answer_splits_of(adapter)
+                    else "it has no test split"
+                )
+                console.print(f"Using split [cyan]{split}[/cyan] for {name}: {why}.")
+        try:
+            _check_splits_keep_answers([BenchmarkSpec(name=name, split=split)])
+        except ValueError as exc:
+            _error(str(exc))
+    split = split or "test"
     _require_profile(profile)
     _require_vector_backend()
     for stage, component in (
