@@ -20,12 +20,14 @@ Root cause chain:
    ``CollectionManager.resolve_backend()`` built a ``MilvusBackend``
    (Milvus Lite, since a Qdrant stack sets no Milvus URI).
 
-The rule, already stated in ``_session_keys``: the server's own settings
-(``_SERVER_KEYS``: the vector backend and its config, the index type,
-parameters and metric, and the embedding fallback model) are the server's
-infrastructure. A session must never redirect the vector store or how its
-index is built. ``collection_name`` is the one exception: the harness names
-one collection per arm on purpose.
+The rule: only the two keys that say where the vectors live
+(``vector_backend`` and ``vector_backend_config``) are the server's
+infrastructure; a session must never redirect the vector store. The index
+type, parameters and metric are embedder-stage arm settings (stages.py):
+an arm that names them must be built as named, so they stay
+session-settable, as does ``collection_name`` (the harness names one
+collection per arm on purpose). Untrusted sessions still cannot set any
+``_SERVER_KEYS`` key: that check lives in ``_session_keys``.
 
 Each test below fails on ``main`` and passes with the fix.
 """
@@ -126,10 +128,14 @@ def test_pipeline_apply_session_config_strips_vector_backend(monkeypatch, qdrant
     )
     pipeline._apply_session_config("bench-session")
 
-    from lasagna.core.session_config._session_keys import _SERVER_KEYS
-
-    for key in _SERVER_KEYS - {"collection_name"}:
+    for key in ("vector_backend", "vector_backend_config"):
         assert key not in written["config"], f"{key} reached the session's overrides"
+    # Arm settings ride along: an arm that varies the index or metric is
+    # built as named (stages.py files them as embedder-stage settings).
+    assert written["config"]["index_type"] == "IVF_FLAT"
+    assert written["config"]["index_params"] == {"M": 999}
+    assert written["config"]["metric_type"] == "L2"
+    assert written["config"]["embedding_model_fallback"] == "evil/model"
     # The harness names one collection per arm on purpose; that stays.
     assert written["config"]["collection_name"] == "rag_bench_emb_c4c84ef1"
     assert written["config"]["enable_reranking"] is False
@@ -181,29 +187,24 @@ def test_resolve_backend_never_builds_milvus_on_a_qdrant_stack(qdrant_env, monke
     assert "milvus" not in built
 
 
-# (key, poisoned session value): every server key but collection_name, which
-# the harness names per arm on purpose and which stays session-settable.
-_SERVER_KEY_POISONS = [
+# (key, poisoned session value): the two keys that say where the vectors
+# live. The other _SERVER_KEYS stay session-settable on purpose: they are
+# arm settings (stages.py) or named per arm (collection_name).
+_LOCATION_KEY_POISONS = [
     ("vector_backend", "milvus"),
     ("vector_backend_config", {}),
-    ("index_type", "IVF_FLAT"),
-    ("index_params", {"M": 999}),
-    ("metric_type", "L2"),
-    ("embedding_model_fallback", "evil/model"),
 ]
 
 
-def test_server_key_cases_cover_the_whole_set():
-    """A new server key must arrive with a case below, not slip past."""
-    from lasagna.core.session_config._session_keys import _SERVER_KEYS
-
-    covered = {key for key, _poison in _SERVER_KEY_POISONS}
-    assert covered == _SERVER_KEYS - {"collection_name"}
+def test_location_key_cases_cover_both_keys():
+    """Both location keys must arrive with a case below, not slip past."""
+    covered = {key for key, _poison in _LOCATION_KEY_POISONS}
+    assert covered == {"vector_backend", "vector_backend_config"}
 
 
-@pytest.mark.parametrize("key,poison", _SERVER_KEY_POISONS)
-def test_session_overrides_cannot_set_any_server_key(qdrant_env, key, poison):
-    """Each server key resolves from the deployment, never from a session."""
+@pytest.mark.parametrize("key,poison", _LOCATION_KEY_POISONS)
+def test_session_overrides_cannot_set_location_keys(qdrant_env, key, poison):
+    """Each location key resolves from the deployment, never from a session."""
     from lasagna.providers import get_session_provider
 
     sid = _new_id()
@@ -218,13 +219,28 @@ def test_session_overrides_cannot_set_any_server_key(qdrant_env, key, poison):
     assert getattr(session, key) != poison
 
 
-def test_embedding_fallback_still_resolves_from_query_overrides(qdrant_env):
-    """The one server key the eval SDK selects per query stays selectable.
+def test_arm_index_settings_still_reach_the_session(qdrant_env):
+    """An arm's index settings are built as named, not silently dropped.
 
-    ``with_query_overrides`` is ephemeral and operator-side (never written to
-    the session provider), so it is not a session redirecting infrastructure:
-    evaluations pin the fallback model per query through it. Session writes
-    of the key stay refused and stripped (covered above).
+    stages.py files metric_type, index_type and index_params as
+    embedder-stage settings, so an arm can name them. The #32 fix holds
+    only the two location keys at the deployment; these three must still
+    resolve from the session the harness writes and from per-query
+    overrides.
     """
-    config = RAGConfig().with_query_overrides({"embedding_model_fallback": "q/fallback-model"})
-    assert config.embedding_model_fallback == "q/fallback-model"
+    from lasagna.providers import get_session_provider
+
+    sid = _new_id()
+    get_session_provider().set_config_overrides(
+        sid,
+        {"index_type": "FLAT", "metric_type": "IP", "index_params": {"nlist": 7}},
+    )
+
+    session = RAGConfig().with_session(sid)
+    assert session.index_type == "FLAT"
+    assert session.metric_type == "IP"
+    assert session.index_params == {"nlist": 7}
+
+    per_query = RAGConfig().with_query_overrides({"index_type": "FLAT", "metric_type": "IP"})
+    assert per_query.index_type == "FLAT"
+    assert per_query.metric_type == "IP"

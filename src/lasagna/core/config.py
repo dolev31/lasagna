@@ -857,19 +857,6 @@ class RAGConfig:
         config._pinned_session = getattr(self, "_pinned_session", None)
         return config
 
-    def _get_query_override(self, *keys: str) -> Any:
-        """Per-query ephemeral override (with_query_overrides), or None.
-
-        Set by the caller in-process for a single query call and never
-        written to the session provider. Uses flat leaf-key lookup, matching
-        the flat dicts used by the eval SDK.
-        """
-        if getattr(self, "_query_overrides", None):
-            leaf_key = keys[-1] if len(keys) > 1 else keys[0]
-            if leaf_key in self._query_overrides:
-                return self._query_overrides[leaf_key]
-        return None
-
     def _get_session_override(self, *keys: str, default: Any = None) -> Any:
         """Get a value from session overrides if available.
 
@@ -881,9 +868,11 @@ class RAGConfig:
             The session override value, or None if not found
         """
         # Per-query ephemeral overrides take highest priority (set via with_query_overrides()).
-        query_value = self._get_query_override(*keys)
-        if query_value is not None:
-            return query_value
+        # Use flat leaf-key lookup — matches the flat dicts used by the eval SDK.
+        if getattr(self, "_query_overrides", None):
+            leaf_key = keys[-1] if len(keys) > 1 else keys[0]
+            if leaf_key in self._query_overrides:
+                return self._query_overrides[leaf_key]
 
         if not self._session_id:
             return None
@@ -1702,23 +1691,18 @@ class RAGConfig:
 
     @property
     def metric_type(self) -> str:
-        # A server setting (_SERVER_KEYS), like vector_backend: never a session's.
         return self._get_knowledge_setting(
-            "rag", "metric_type", default=self._config["metric_type"], skip_session=True
+            "rag", "metric_type", default=self._config["metric_type"]
         )
 
     @property
     def index_type(self) -> str:
-        # A server setting (_SERVER_KEYS), like vector_backend: never a session's.
-        return self._get_knowledge_setting(
-            "rag", "index_type", default=self._config["index_type"], skip_session=True
-        )
+        return self._get_knowledge_setting("rag", "index_type", default=self._config["index_type"])
 
     @property
     def index_params(self) -> Dict[str, Any]:
-        # A server setting (_SERVER_KEYS), like vector_backend: never a session's.
         return self._get_knowledge_setting(
-            "rag", "index_params", default=self._config["index_params"], skip_session=True
+            "rag", "index_params", default=self._config["index_params"]
         )
 
     @property
@@ -1744,20 +1728,10 @@ class RAGConfig:
 
     @property
     def embedding_model_fallback(self) -> str:
-        # A server setting (_SERVER_KEYS): never a session's, so the session
-        # provider is skipped like the other server keys. The eval SDK still
-        # selects it per query via with_query_overrides() (ephemeral, never
-        # written to the session provider): evaluations pin the fallback
-        # model per query, which is operator-side model choice, not a
-        # session redirecting infrastructure.
-        query_value = self._get_query_override("rag", "embedding_model_fallback")
-        if query_value is not None:
-            return query_value
         return self._get_knowledge_setting(
             "rag",
             "embedding_model_fallback",
             default=self._config["embedding_model_fallback"],
-            skip_session=True,
         )
 
     @property
