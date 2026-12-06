@@ -161,10 +161,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   holds at its default (measured), OpenSearch waits for its measurement, and
   a new backend cannot inherit the default unnoticed.
 - A benchmark run on a non-Milvus stack (e.g. Qdrant) no longer talks to
-  Milvus: the server's own settings (`_SERVER_KEYS` — the vector backend and
+  Milvus: the server's own settings (`_SERVER_KEYS`: the vector backend and
   its config, the index type, parameters and metric, and the embedding
-  fallback model) are never resolved from session or per-query overrides,
-  and `KnowledgePipeline` no longer writes them into a session's overrides.
+  fallback model) are never resolved from session overrides, and
+  `KnowledgePipeline` no longer writes them into a session's overrides. The
+  embedding fallback model still resolves from per-query overrides (the eval
+  SDK's ephemeral, operator-side channel), never from a session.
   `KnowledgeConfigManager.set_vector_backend()` is removed: it wrote a
   session override the server now refuses (or silently drops when it merely
   echoes the deployment), so it could no longer do what it said (#32).

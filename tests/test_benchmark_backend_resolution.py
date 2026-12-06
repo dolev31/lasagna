@@ -21,7 +21,7 @@ Root cause chain:
    (Milvus Lite, since a Qdrant stack sets no Milvus URI).
 
 The rule, already stated in ``_session_keys``: the server's own settings
-(``_SERVER_KEYS`` — the vector backend and its config, the index type,
+(``_SERVER_KEYS``: the vector backend and its config, the index type,
 parameters and metric, and the embedding fallback model) are the server's
 infrastructure. A session must never redirect the vector store or how its
 index is built. ``collection_name`` is the one exception: the harness names
@@ -216,3 +216,15 @@ def test_session_overrides_cannot_set_any_server_key(qdrant_env, key, poison):
         f"a session override set the server setting {key} (dolev31/lasagna#32)"
     )
     assert getattr(session, key) != poison
+
+
+def test_embedding_fallback_still_resolves_from_query_overrides(qdrant_env):
+    """The one server key the eval SDK selects per query stays selectable.
+
+    ``with_query_overrides`` is ephemeral and operator-side (never written to
+    the session provider), so it is not a session redirecting infrastructure:
+    evaluations pin the fallback model per query through it. Session writes
+    of the key stay refused and stripped (covered above).
+    """
+    config = RAGConfig().with_query_overrides({"embedding_model_fallback": "q/fallback-model"})
+    assert config.embedding_model_fallback == "q/fallback-model"
