@@ -194,7 +194,7 @@ jobs:
       # parameter skips -- so the job named "vector backend conformance"
       # exercised only Milvus while reporting a pass for all of them.
       - name: Install in-process vector backends
-        run: uv pip install --system "qdrant-client>=1.7.0"
+        run: uv pip install --system "qdrant-client>=1.13,<1.15"
 
       - name: Vector backend conformance (in-process backends)
         env:

@@ -168,6 +168,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `KnowledgeConfigManager.set_vector_backend()` is removed: every call
   could only raise `SessionSettingRefused`, so it could no longer do
   what it said (#32).
+- The `vector-backends` extra now bounds `qdrant-client` to `>=1.13,<1.15`,
+  matching the stack's Qdrant server (`qdrant/qdrant:v1.13.2` in
+  `backends/qdrant.yml`). The client warns on every connection when it is
+  more than one minor version away from the server, and the image was
+  silently drifting to the newest client (1.20) while the server stayed
+  pinned; a new test fails if the two drift apart again. CI and
+  `scripts/ci-local.sh` install the same bound (they had `>=1.7.0`, testing
+  a pairing production no longer has), and every store in `backends/*.yml`
+  now carries a written client/server version decision, checked by
+  `tests/test_store_client_version_policy.py`: Qdrant is bounded, the rest
+  wait for their measurement, and a new backend cannot arrive unnoticed.
 
 ## [0.3.0] - 2026-11-07
 
