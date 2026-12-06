@@ -82,7 +82,11 @@ class HotpotQAMultiHopAdapter(BaseBenchmarkAdapter):
         return samples
 
     def available_splits(self) -> List[str]:
-        return ["train", "validation"]
+        return ["train", "validation", "test"]
+
+    def hidden_answer_splits(self) -> List[str]:
+        # hotpot_qa's fullwiki test split carries no answers (every one is None).
+        return ["test"]
 
     def available_filters(self) -> Dict[str, List[str]]:
         return {"difficulty": ["easy", "medium", "hard"]}

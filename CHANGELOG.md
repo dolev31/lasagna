@@ -171,6 +171,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   now carries a written client/server version decision, checked by
   `tests/test_store_client_version_policy.py`: Qdrant is bounded, the rest
   wait for their measurement, and a new backend cannot arrive unnoticed.
+- **A split whose answers are hidden is never scored as if it had them
+  (#119).** `lasagna benchmark run` took `test` when no split was named, and
+  `kilt/nq`, `kilt/triviaqa`, `triviaqa` and `hotpotqa` keep their test
+  answers back (KILT leaves them empty, TriviaQA writes `<unk>`, HotpotQA's
+  are all missing), so a run scored every answer against an empty reference
+  and printed numbers; `ms_marco`'s `test` has no answers either. An adapter
+  now says which of its splits hide their answers (`hidden_answer_splits()`)
+  and which split a run starts from (`default_split()`: `test`, or
+  `validation` when `test` is hidden or the dataset has none). `lasagna
+  benchmark run` without `--split` uses it and says which split it chose, so
+  `musique`, `natural_questions`, `squad_v2` and `2wikimultihopqa`, whose
+  datasets have no `test`, now run on `validation` instead of stopping. A run
+  asked for a hidden split, from the command line or a sweep entry that names
+  no split, stops before any task with a message naming the split to use, and
+  `lasagna benchmark info` marks the hidden splits. `musique` no longer offers
+  a `test` split its dataset does not have.
 
 ## [0.3.0] - 2026-11-07
 

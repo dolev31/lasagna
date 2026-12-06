@@ -74,6 +74,10 @@ class KILTAdapter(BaseBenchmarkAdapter):
     def available_splits(self) -> List[str]:
         return ["train", "validation", "test"]
 
+    def hidden_answer_splits(self) -> List[str]:
+        # KILT leaves the test answers empty (they are held for its leaderboard).
+        return ["test"]
+
 
 def register(registry: "BenchmarkRegistry") -> None:
     for task in _KILT_TASKS:

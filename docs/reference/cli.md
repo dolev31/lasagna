@@ -226,7 +226,7 @@ Run one benchmark, or a data file of your own, and print its leaderboard.
 | `--samples`, `-n` | int | `100` | Queries to evaluate, at most. |
 | `--runs`, `-r` | int | `1` | Runs per arm. Repeat runs when an LLM stage is in the loop. |
 | `--mode` | text | `auto` | auto, live (retrieve from the benchmark's corpus) or generation_only (answer from the gold passages). |
-| `--split` | text | `test` | Dataset split. |
+| `--split` | text |  | Dataset split. Default: test, or validation where the benchmark has no test split with answers (kilt, triviaqa, hotpotqa, musique, ...). |
 | `--output`, `-o` | text |  | Output directory (default: a new folder under ~/.lasagna). |
 | `--seed` | int | `42` | Random seed for sampling queries. |
 | `--profile`, `-p` | text | `speed` | Profile every arm starts from. speed needs no API key and downloads 92 MB; standard downloads 3.2 GB and sends complex queries to an LLM. |

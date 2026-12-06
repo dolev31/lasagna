@@ -209,6 +209,10 @@ BaseBenchmarkAdapter  (ABC, benchmarks/_base.py)
   |-- load(split, n_samples, ...) -> List[BenchmarkSample]  [abstract]
   |-- load_corpus() -> Optional[Dict[str,str]]  [default: None]
   |-- available_splits() -> List[str]            [default: ["test"]]
+  |-- hidden_answer_splits() -> List[str]        [default: []; splits whose answers the
+  |                                               dataset keeps back (empty or a placeholder)]
+  |-- default_split() -> str                     [default: "test", else "validation" when
+  |                                               test is hidden or not offered]
   |-- available_filters() -> Dict[str,List[str]] [default: {}]
 ```
 

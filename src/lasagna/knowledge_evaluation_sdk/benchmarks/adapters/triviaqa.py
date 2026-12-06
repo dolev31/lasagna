@@ -61,6 +61,10 @@ class TriviaQAAdapter(BaseBenchmarkAdapter):
     def available_splits(self) -> List[str]:
         return ["train", "validation", "test"]
 
+    def hidden_answer_splits(self) -> List[str]:
+        # TriviaQA writes `<unk>` as every test question's answer.
+        return ["test"]
+
 
 def register(registry: "BenchmarkRegistry") -> None:
     registry.register_adapter("triviaqa", TriviaQAAdapter())
