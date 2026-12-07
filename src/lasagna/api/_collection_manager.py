@@ -205,8 +205,12 @@ class CollectionManager:
     def resolve_backend(self, session_id: Optional[str] = None) -> VectorStoreAdapter:
         """Resolve the vector backend for a given session.
 
-        Fast path: no session or no override → returns default backend (zero overhead).
-        Slow path: session has override → get from BackendRegistry (cached), ensure collection.
+        The backend name and config resolve from the deployment only:
+        ``vector_backend`` and ``vector_backend_config`` are server settings
+        (``_SERVER_KEYS``) that no session override can redirect
+        (dolev31/lasagna#32), so a session resolves to the default backend.
+        The registry path remains for a resolved config that differs from
+        the one the default backend was built with.
 
         Args:
             session_id: Optional session identifier
