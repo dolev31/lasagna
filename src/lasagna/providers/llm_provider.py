@@ -482,8 +482,11 @@ class SimpleLLMProvider(LLMProvider):
         kwargs, _ = sampling_kwargs(
             model_name, temperature, platform, model_settings.get("reasoning_effort")
         )
-        if max_tokens is not None:
-            kwargs["max_tokens"] = max_tokens
+        effective_max_tokens = (
+            max_tokens if max_tokens is not None else model_settings.get("max_tokens")
+        )
+        if effective_max_tokens is not None:
+            kwargs["max_tokens"] = effective_max_tokens
 
         # ---- Tier 3: Local inference ----
         if platform == "ollama":

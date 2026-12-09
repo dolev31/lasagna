@@ -195,7 +195,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exact base name. The lookup now matches mode-suffixed keys for any metric.
   Earlier results never contained these metrics, so comparisons with results
   from earlier versions cannot use them, and the metrics version is now 1.9.
-
+- **Limits passed in `model_settings` now reach the model (#120).**
+  `SimpleLLMProvider._build_chat_model` read `max_tokens` only from its
+  explicit `max_tokens` argument and ignored `model_settings["max_tokens"]`
+  set by `resolve_model_settings` and direct callers, so those models ran with
+  no output limit. `query2doc` (`query2doc_max_tokens`), `HyDE`, the other
+  query enhancers and augmenters, `LLMJudge`, document summaries, and any arm
+  setting `max_tokens` in its model settings now enforce their configured
+  limits; numbers on those arms can move, and sweeps run before this change
+  are not comparable with sweeps after it on those arms.
+  
 ## [0.3.0] - 2026-11-07
 
 Chat with a corpus from any OpenAI client, a knowledge graph every process
