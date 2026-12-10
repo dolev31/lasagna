@@ -315,6 +315,15 @@ _BENCHMARKS: Dict[str, Dict[str, Any]] = {
     },
     "multihop_rag": {
         "hf_dataset": "yixuantt/MultiHopRAG",
+        # The repository holds two configs, `MultiHopRAG` (the 2,556 question
+        # rows) and `corpus`. Named without one, `datasets` refuses the load:
+        # "Config name is missing. Please pick one among the available configs:
+        # ['MultiHopRAG', 'corpus']".
+        "config": "MultiHopRAG",
+        # Resolved against the Hub on 2026-12-10: the questions are
+        # `MultiHopRAG.json` at this commit, and the only split it has is
+        # `train`. Unpinned, a run could not say which rows it measured.
+        "hf_revision": "71ac0d0bd1f951d2d6b70311f7d2ae404e1ffa82",  # pragma: allowlist secret
         "description": "MultiHop-RAG: multi-hop RAG benchmark from news articles",
         "format": "multihop_rag",
     },
