@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 
 import httpx
 import openai
@@ -67,8 +68,20 @@ def mock_openai_requests(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-mock")  # pragma: allowlist secret
     monkeypatch.setenv("VLLM_BASE_URL", "http://vllm.invalid/v1")
     monkeypatch.setenv("LASAGNA_LLM_CACHE", "off")
-    monkeypatch.setenv("RAG_ENABLE_QUERY_EXPANSION", "true")
-    monkeypatch.setenv("RAG_ENABLE_QUERY_DECOMPOSITION", "true")
+    import lasagna.retrieval.enhancement.enhancer as enhancer_mod
+
+    real_cfg = enhancer_mod.rag_config
+
+    class _EnhancerConfig:
+        enable_query_expansion = True
+        enable_query_decomposition = True
+
+        def __getattr__(self, name):
+            return getattr(real_cfg, name)
+
+    monkeypatch.setattr(enhancer_mod, "rag_config", _EnhancerConfig())
+    monkeypatch.delenv("RAG_LLM_MAX_TOKENS", raising=False)
+    monkeypatch.delenv("LASAGNA_LLM_MAX_TOKENS", raising=False)
     reset_rag_config()
     reset_providers()
     yield requests
@@ -96,17 +109,36 @@ def test_openai_and_openai_compatible_routes_send_model_settings_limit(mock_open
     assert mock_openai_requests[1].get("max_tokens") == 222
 
 
-def test_ollama_route_receives_model_settings_limit(mock_openai_requests):
-    """Ollama receives model_settings['max_tokens'] as options.num_predict (or compat max_tokens)."""
+def test_ollama_openai_compat_route_sends_max_tokens(mock_openai_requests, monkeypatch):
+    """Without langchain_ollama, Ollama uses /v1 and sends max_tokens in the JSON body."""
+    monkeypatch.setitem(sys.modules, "langchain_ollama", None)
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://ollama.invalid/v1")
+
+    get_llm_provider().get_chat_model(
+        {"platform": "ollama", "model_name": "qwen3:1.7b", "max_tokens": 128}
+    ).invoke("hello")
+
+    assert mock_openai_requests[0].get("max_tokens") == 128
+
+
+def test_ollama_native_chat_ollama_sets_num_predict(mock_openai_requests):
+    """With langchain_ollama installed, ChatOllama receives num_predict."""
+    pytest.importorskip("langchain_ollama")
+
     model = get_llm_provider().get_chat_model(
         {"platform": "ollama", "model_name": "qwen3:1.7b", "max_tokens": 128}
     )
-    if hasattr(model, "_chat_params"):
-        params = model._chat_params([HumanMessage(content="hello")])
-        assert params["options"]["num_predict"] == 128
-    else:
-        model.invoke("hello")
-        assert mock_openai_requests[-1].get("max_tokens") == 128
+    params = model._chat_params([HumanMessage(content="hello")])
+    assert params["options"]["num_predict"] == 128
+
+
+def test_llm_judge_uses_default_max_tokens(mock_openai_requests, monkeypatch):
+    """LLMJudge honors RAG_LLM_MAX_TOKENS via default_max_tokens()."""
+    from lasagna.knowledge_evaluation_sdk.judge import LLMJudge
+
+    monkeypatch.setenv("RAG_LLM_MAX_TOKENS", "2048")
+    LLMJudge(platform="openai", model_name="gpt-6-luna")._create_judge_model().invoke("hello")
+    assert _request_limit(mock_openai_requests[0]) == 2048
 
 
 def test_explicit_max_tokens_overrides_model_settings(mock_openai_requests):

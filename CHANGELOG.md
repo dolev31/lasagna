@@ -204,7 +204,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   setting `max_tokens` in its model settings now enforce their configured
   limits; numbers on those arms can move, and sweeps run before this change
   are not comparable with sweeps after it on those arms.
-  
+
 ## [0.3.0] - 2026-11-07
 
 Chat with a corpus from any OpenAI client, a knowledge graph every process

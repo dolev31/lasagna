@@ -10,6 +10,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate
 
 from lasagna.providers import get_llm_provider
+from lasagna.providers.llm_provider import default_max_tokens
 from .models import JudgeScore, ScoreLevel
 
 
@@ -128,7 +129,7 @@ class LLMJudge:
         model_settings: Dict[str, Any] = {
             "platform": self._platform,
             "temperature": self._temperature,
-            "max_tokens": 1000,
+            "max_tokens": default_max_tokens(),
         }
 
         if self._model_name:
