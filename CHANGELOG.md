@@ -8,6 +8,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`multihop_rag` loads again (#130).** The catalogue named
+  `yixuantt/MultiHopRAG` without a config, and that repository has two, so
+  `datasets` refused every load with "Config name is missing" and the benchmark
+  could never run. It names `MultiHopRAG` (the 2,556 question rows) and pins the
+  revision it was checked against, like the other Hub benchmarks. The adapter
+  offered a `test` split the repository does not have and started there from a
+  run that named none; it offers `train`, the only split `MultiHopRAG.json` has,
+  and starts there.
 - **Building the configuration raises no dynaconf deprecation warning.**
   `DataDict.to_dict()` (deprecated, removed in dynaconf 4.0) was called on the
   settings tables the first time a process built its configuration, so an
