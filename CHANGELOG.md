@@ -8,6 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The stress suite finds the Compose files by default.**
+  `StressConfig.from_env()` looked for `<repo>/deploy`, which does not exist,
+  so every stress test that manages the stack failed before it started unless
+  `STRESS_COMPOSE_DIR` was set by hand. The default is now the stack's real
+  directory, `src/lasagna/deploy`, read from `tests/_paths.py` (#31).
 - **Building the configuration raises no dynaconf deprecation warning.**
   `DataDict.to_dict()` (deprecated, removed in dynaconf 4.0) was called on the
   settings tables the first time a process built its configuration, so an
