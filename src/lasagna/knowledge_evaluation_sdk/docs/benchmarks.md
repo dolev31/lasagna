@@ -1,6 +1,6 @@
 # Benchmark Catalog
 
-32 public benchmarks registered in the evaluation SDK, organized by category. The registry
+33 public benchmarks registered in the evaluation SDK, organized by category. The registry
 can also hold names this count leaves out: the `smoke` fixture (always registered), the four
 `private_eval/*` tasks (registered only when the private evaluation suite builds them), and
 benchmarks from installed plugins, such as the plugin template's `template_tiny`.
@@ -44,6 +44,7 @@ for name, info in sorted(r.list_benchmarks().items()):
 | `hotpotqa` | multi_hop | end_to_end | HotpotQA: multi-hop question answering with supporting facts |
 | `kilt/nq` | single_hop | generation | KILT Natural Questions: knowledge-intensive QA |
 | `kilt/triviaqa` | single_hop | generation | KILT TriviaQA: trivia questions as knowledge-intensive task |
+| `miracl/sw` | single_hop | retrieval | MIRACL (Swahili): passage retrieval over Swahili Wikipedia |
 | `ms_marco` | passage_ranking | generation | MS MARCO: passage ranking (8.8M passages) |
 | `multihop_rag` | multi_hop | end_to_end | MultiHop-RAG: multi-hop RAG benchmark from news articles |
 | `musique` | multi_hop | generation | MuSiQue: multi-hop questions requiring 2-4 composition steps |
@@ -62,7 +63,7 @@ for name, info in sorted(r.list_benchmarks().items()):
 
 ## Benchmarks by Category
 
-### Single-Hop QA (7 standalone benchmarks)
+### Single-Hop QA (8 standalone benchmarks)
 
 | Name | Eval Mode | Description | Queries | Paper |
 |------|-----------|-------------|---------|-------|
@@ -73,6 +74,7 @@ for name, info in sorted(r.list_benchmarks().items()):
 | `beir/nfcorpus` | retrieval | Biomedical IR benchmark | 3,237 | arxiv:2104.08663 |
 | `beir/scifact` | retrieval | Scientific claim verification | 1,109 | arxiv:2004.14974 |
 | `beir/fiqa` | retrieval | Financial opinion QA | 6,600 | |
+| `miracl/sw` | retrieval | MIRACL Swahili: questions by native speakers, judged against Swahili Wikipedia passages (482 dev queries, 132K passages) | 482 | arxiv:2210.09984 |
 
 ### Multi-Hop Reasoning (6 benchmarks)
 
