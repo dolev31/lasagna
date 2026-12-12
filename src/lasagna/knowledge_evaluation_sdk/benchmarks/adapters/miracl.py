@@ -50,7 +50,7 @@ class MiraclSwahiliAdapter(BaseBenchmarkAdapter):
         return BenchmarkInfo(
             name="miracl/sw",
             description="MIRACL (Swahili): passage retrieval over Swahili Wikipedia",
-            category=BenchmarkCategory.PASSAGE_RANKING,
+            category=BenchmarkCategory.SINGLE_HOP,
             eval_mode=BenchmarkEvalMode.RETRIEVAL,
             num_queries=482,
             num_documents=131_924,

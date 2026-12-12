@@ -40,7 +40,7 @@ wired in. A score on it is never a result.
 | `hotpotqa` | Multi-hop QA | Retrieval and generation | 113K |  | CC BY-SA 4.0 | yes | [arXiv:1809.09600](https://arxiv.org/abs/1809.09600) |
 | `kilt/nq` | Single-hop QA | Generation |  |  | MIT | - | [arXiv:2009.02252](https://arxiv.org/abs/2009.02252) |
 | `kilt/triviaqa` | Single-hop QA | Generation |  |  | MIT | - | [arXiv:2009.02252](https://arxiv.org/abs/2009.02252) |
-| `miracl/sw` | Passage ranking | Retrieval | 482 | 132K | Apache-2.0 | yes | [arXiv:2210.09984](https://arxiv.org/abs/2210.09984) |
+| `miracl/sw` | Single-hop QA | Retrieval | 482 | 132K | Apache-2.0 | yes | [arXiv:2210.09984](https://arxiv.org/abs/2210.09984) |
 | `ms_marco` | Passage ranking | Generation | 809K | 8.8M | MIT | - | [arXiv:1611.09268](https://arxiv.org/abs/1611.09268) |
 | `multihop_rag` | Multi-hop QA | Retrieval and generation | 2.6K |  | MIT | - | [arXiv:2401.15391](https://arxiv.org/abs/2401.15391) |
 | `musique` | Multi-hop QA | Generation | 25K |  | CC BY 4.0 | yes | [arXiv:2108.00573](https://arxiv.org/abs/2108.00573) |
