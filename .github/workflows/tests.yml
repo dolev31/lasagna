@@ -467,11 +467,27 @@ jobs:
       #   PYSEC-2026-3740 (nltk): a path-sandbox bypass in TransitionParser and
       #     other model-training APIs. Lasagna calls nltk.tokenize, nltk.stem
       #     and nltk.data only. No fixed version as of 2026-10-15.
+      #   PYSEC-2026-4403, -4404, -4405, -4406 (orjson 3.13.0, published
+      #     2026-12-08 to 2026-12-10): hash collisions in loads(), heap buffer
+      #     overflows in dumps() (two), a use-after-free in loads() of a
+      #     released memoryview. 3.13.0 is the newest release and every advisory
+      #     lists it as the last affected version, so there is nothing to move
+      #     to. Lasagna never imports orjson. It arrives through pymilvus (the
+      #     parameters exchanged with the vector store the stack runs itself),
+      #     langsmith (a tracing client) and langgraph-sdk (a client for a
+      #     LangGraph server); Lasagna uses neither of the last two clients.
+      #     Read on 2026-12-12 from the installed sources, not a proof that no
+      #     path reaches them. Take these four off as soon as orjson 3.13.1 or
+      #     later is out and the constraints file moves to it.
       - name: Audit dependencies for known vulnerabilities
         run: |
           PIPAPI_PYTHON_LOCATION="$(which python)" uvx pip-audit --skip-editable \
             --progress-spinner off \
-            --ignore-vuln PYSEC-2026-3740
+            --ignore-vuln PYSEC-2026-3740 \
+            --ignore-vuln PYSEC-2026-4403 \
+            --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 \
+            --ignore-vuln PYSEC-2026-4406
 
       # Guards against an internal endpoint or a developer path being reintroduced.
       #
