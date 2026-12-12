@@ -145,7 +145,12 @@ def world(tmp_path, monkeypatch):
         "s-m3": get_rag_config().with_query_overrides({**M3, **QUIET}),
     }
     store = _Store()
-    manager = cm.CollectionManager(store, "milvus", {}, em.get_embedding_manager(get_rag_config()))
+    base = get_rag_config()
+    # The configured backend is the manager's default, whatever it is (see the
+    # `store` fixture in test_collection_identity.py).
+    manager = cm.CollectionManager(
+        store, base.vector_backend, base.vector_backend_config, em.get_embedding_manager(base)
+    )
     manager._get_session_config = lambda sid: configs[sid]
 
     # Both sessions reach the point where their collection is ready before
