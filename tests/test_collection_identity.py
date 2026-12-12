@@ -87,8 +87,15 @@ def store(tmp_path, monkeypatch):
     monkeypatch.setattr(embedding, "reset_embedding_manager", lambda: None)
     monkeypatch.setattr(search, "reset_reranker", lambda: None)
 
+    # The manager's default backend is the configured one, whatever it is: a
+    # hard-coded "milvus" made these tests depend on the ambient configuration
+    # (RAG_VECTOR_BACKEND, or a config another test left behind), and under any
+    # other backend the memory store was never created, so they hit a KeyError.
+    config = get_rag_config()
     vectors = _MemoryStore()
-    manager = cm.CollectionManager(vectors, "milvus", {}, _manager(get_rag_config()))
+    manager = cm.CollectionManager(
+        vectors, config.vector_backend, config.vector_backend_config, _manager(config)
+    )
     yield SimpleNamespace(vectors=vectors, manager=manager, stamps=stamps)
     getattr(core_config, "forget_adopted_collections", lambda: None)()
 
