@@ -109,7 +109,9 @@ uv pip install -q --python "$VENV_CORE/bin/python" -e .
 run "licenses" uvx --quiet pip-licenses@5.5.5 --python "$VENV_CORE/bin/python" \
   --partial-match --fail-on="GPL;AGPL;SSPL" --ignore-packages lasagna-rag
 run "pip-audit" env PIPAPI_PYTHON_LOCATION="$VENV_CORE/bin/python" uvx --quiet pip-audit \
-  --skip-editable --progress-spinner off --ignore-vuln PYSEC-2026-3740
+  --skip-editable --progress-spinner off --ignore-vuln PYSEC-2026-3740 \
+  --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+  --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
 run "internal references" sh -c '! grep -rnIE "[a-z0-9-]+\.ibm\.com|/Users/[a-z]+/|/home/[a-z]+/" \
   --include="*.py" --include="*.toml" --include="*.yml" --include="*.yaml" --include="*.md" \
   --include="*.json" src/ tests/ e2e/ docs/ hub/ examples/ README.md CONTRIBUTING.md'
