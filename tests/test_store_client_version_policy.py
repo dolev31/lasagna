@@ -53,7 +53,7 @@ BOUNDED = {
 # backend file -> (client requirement, server image, why no bound yet)
 PENDING_MEASUREMENT = {
     "milvus.yml": (
-        "pymilvus[milvus-lite]>=2.6.4,<4",
+        "pymilvus[milvus-lite]>=2.6.19,!=3.0.0,!=3.0.1,!=3.0.2,!=3.0.3,!=3.0.4,<4",
         "milvusdb/milvus:v2.4.24",
         "no run has measured which pymilvus range the 2.4 server accepts "
         "without warning or failure, so the bound stays unguessed until one does",
@@ -88,7 +88,7 @@ NO_PINNED_SERVER = {
         "to skew against",
     ),
     "milvus-lite.yml": (
-        "pymilvus[milvus-lite]>=2.6.4,<4",
+        "pymilvus[milvus-lite]>=2.6.19,!=3.0.0,!=3.0.1,!=3.0.2,!=3.0.3,!=3.0.4,<4",
         "Milvus Lite is embedded: the store runs in the api process from "
         "the same pymilvus[milvus-lite] package as the client, so the two "
         "cannot skew",

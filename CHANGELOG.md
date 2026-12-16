@@ -196,6 +196,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Earlier results never contained these metrics, so comparisons with results
   from earlier versions cannot use them, and the metrics version is now 1.9.
 
+### Security
+
+- **`pymilvus` is required at a release that does not depend on `orjson`.**
+  `orjson` 3.13.0, the newest release, has four open advisories (PYSEC-2026-4403
+  to 4406: two heap overflows in `dumps`, a use-after-free and a key hash
+  collision in `loads`) and no fixed release. `pymilvus` was the only package
+  in the install that needed it, and dropped it in 2.6.19 and 3.0.5 (2026-12-15).
+  The requirement was `pymilvus>=2.6.4,<4`, so an environment that already held
+  an older `pymilvus` kept it, and `orjson` with it, when `lasagna-rag` was
+  upgraded. It is now `>=2.6.19`, without 3.0.0 to 3.0.4. Lasagna does not
+  import `orjson` itself, and no upload surface stores caller metadata, so
+  only the filename, document id and heading strings reach the JSON field the
+  store keeps. `constraints/0.3.0.txt` stays as released.
+
 ## [0.3.0] - 2026-11-07
 
 Chat with a corpus from any OpenAI client, a knowledge graph every process
