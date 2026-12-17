@@ -8,6 +8,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Ollama model tags are read as model names, not platforms.** A model
+  reference containing a colon (`llama3:latest`, `llama3.1:8b`, `qwen3:8b`) was
+  split as `platform:model`, so `MODEL_NAME=llama3:latest` and the settings that
+  took a tag failed validation. A reference is now read as `platform:model` only
+  when the prefix is a platform the provider knows; `platform:model:tag` still
+  works, a dotted tag is not looked up as a dotted settings path, and a failed
+  validation names the known platforms. The provider's `get_llm` path uses the
+  same parser, so `llm_reranker_model`, `graph_extraction_model`,
+  `proposition_model`, `contextual_model` and `adaptive_rag_classifier_model`
+  accept tags too.
 - **Building the configuration raises no dynaconf deprecation warning.**
   `DataDict.to_dict()` (deprecated, removed in dynaconf 4.0) was called on the
   settings tables the first time a process built its configuration, so an
