@@ -191,6 +191,11 @@ class LLMProvider(ABC):
         """
         settings: Dict[str, Any] = {}
         if model_name:
+            from lasagna.utils.model_utils import split_model_reference
+
+            platform, model_name = split_model_reference(model_name, provider=self)
+            if platform:
+                settings["platform"] = platform
             settings["model_name"] = model_name
         if max_tokens is None:
             max_tokens = default_max_tokens()
@@ -804,17 +809,19 @@ class SimpleLLMProvider(LLMProvider):
         need to specify a full model_settings dict. With no ``max_tokens``, the
         limit is ``llm_max_tokens`` (``default_max_tokens()``).
         """
+        from lasagna.utils.model_utils import get_default_model_name, split_model_reference
+
         settings: Dict[str, Any] = {"platform": self._default_provider}
         if model_name:
-            settings["model_name"] = model_name
+            reference = model_name
         else:
             # Respect MODEL_NAME env var (or host application config) before falling
             # back to the hardcoded platform default (e.g. "gpt-6-luna").
-            from lasagna.utils.model_utils import get_default_model_name
-
-            settings["model_name"] = get_default_model_name(
-                self.SUPPORTED_PLATFORMS[self._default_provider]
-            )
+            reference = get_default_model_name(self.SUPPORTED_PLATFORMS[self._default_provider])
+        platform, resolved_name = split_model_reference(reference, provider=self)
+        if platform:
+            settings["platform"] = platform
+        settings["model_name"] = resolved_name
         if max_tokens is None:
             max_tokens = default_max_tokens()
         return self.get_chat_model(settings, temperature=temperature, max_tokens=max_tokens)

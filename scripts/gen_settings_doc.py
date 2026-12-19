@@ -56,6 +56,21 @@ unless set), and a typo in it must not stop `lasagna doctor`. A `RAG_` variable 
 setting is ignored with a warning that suggests the closest one. Booleans take
 `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`; lists and objects take JSON.
 
+**Model references.** The settings that name an LLM (`MODEL_NAME`,
+`refinement_model`, `summary_model` under `document_awareness`, `hyde_model`,
+`llm_reranker_model`, `graph_extraction_model`, `proposition_model`,
+`contextual_model`, `adaptive_rag_classifier_model`, and each per-node value in
+`agentic_models`) accept four forms: `model`, `model:tag`, `platform:model` and
+`platform:model:tag`. The part before the first colon is read as a platform
+only when it is a platform the provider knows (`ollama`, `openai`, ...);
+otherwise the whole reference is a model name. So `llama3:latest`,
+`llama3.1:8b` and `qwen3:8b` name Ollama tags, and `ollama:llama3:latest` is
+the same model with the platform written out. A dotted tag is not looked up as
+a dotted settings path. A reference that fails validation raises an error naming
+the known platforms. A name that is also a known platform (such as mistral) is
+read as that platform when it is configured in this environment, and as a model
+name otherwise, so ollama:mistral:7b is always unambiguous.
+
 Data lives in `~/.lasagna` (`LASAGNA_DATA_DIR`): the databases in `dbs/`
 (`LASAGNA_DB_DIR`) and uploads in `uploads/` (`LASAGNA_UPLOAD_DIR`). A
 `~/.rag_knowledge` from an earlier version is moved there on first use.

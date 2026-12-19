@@ -252,7 +252,23 @@ the environment, in this order, with that provider's default model:
 | llama.cpp | `LLAMACPP_MODEL_PATH` | the file it names |
 | Hugging Face (local) | `HF_MODEL_ID` | the model it names |
 
-`MODEL_NAME` picks another model on that provider. The core install talks to
+`MODEL_NAME` picks another model on that provider. A model reference takes one
+of four forms: `model`, `model:tag`, `platform:model` or `platform:model:tag`.
+The part before the first colon is read as a platform only when it is a
+platform Lasagna knows (`ollama`, `openai`, ...); otherwise the whole value is
+a model name. So on Ollama, `MODEL_NAME=llama3:latest`,
+`MODEL_NAME=llama3.1:8b` and `MODEL_NAME=qwen3:8b` pick those tags, and
+`RAG_REFINEMENT_MODEL=ollama:qwen3:8b` picks the same model with the platform
+written out. A dotted tag is not looked up as a dotted settings path. The same
+forms work for `refinement_model`, `summary_model` (under `document_awareness`),
+`hyde_model`, `llm_reranker_model`, `graph_extraction_model`,
+`proposition_model`, `contextual_model`, `adaptive_rag_classifier_model` and
+each per-node value in `agentic_models`. A reference that fails validation
+raises an error naming the known platforms. A name that is also a known platform
+(such as `mistral`) is read as that platform when it is configured in this
+environment; on an Ollama default with no `MISTRAL_API_KEY` it is kept as a
+model name, so `ollama:mistral:7b` is always unambiguous.
+The core install talks to
 OpenAI, Azure OpenAI and every OpenAI-compatible endpoint (Together, DeepSeek,
 OpenRouter, Fireworks, Perplexity, Ollama, vLLM). Anthropic, Google, Mistral,
 Cohere and NVIDIA need the `providers` extra

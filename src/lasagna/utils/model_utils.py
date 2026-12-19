@@ -70,6 +70,87 @@ def get_default_model_name(fallback: str = "gpt-6-luna") -> str:
     return fallback
 
 
+def known_platforms(provider: Any = None) -> Any:
+    """The platform names a provider knows, for reading ``platform:model`` references.
+
+    Uses the provider's ``SUPPORTED_PLATFORMS`` when it has one. A custom
+    provider that does not declare a table falls back to the built-in names
+    plus its ``default_provider``; with no provider at all the built-in names
+    are still known.
+    """
+    if provider is not None:
+        platforms = getattr(provider, "SUPPORTED_PLATFORMS", None)
+        if platforms:
+            return platforms
+        default = getattr(provider, "default_provider", None)
+    else:
+        default = None
+
+    from lasagna.providers.llm_provider import SimpleLLMProvider
+
+    names = set(SimpleLLMProvider.SUPPORTED_PLATFORMS)
+    if default:
+        names.add(default)
+    return names
+
+
+def split_model_reference(
+    model_ref: str,
+    platforms: Any = None,
+    *,
+    default_platform: Optional[str] = None,
+    provider: Any = None,
+) -> "tuple[Optional[str], str]":
+    """Read a model reference as (platform, model_name).
+
+    Accepted forms are model, model:tag, platform:model and
+    platform:model:tag. The part before the first colon is a platform only
+    when it is in platforms (the platforms the provider knows) and the
+    platform is actually configured in this environment. A known prefix that is
+    not configured (no API key / base URL for it) is kept as part of the model
+    name when the default platform is one whose tags contain colons (such as
+    Ollama), so mistral:7b keeps working as an Ollama tag instead of being
+    misread as the mistral platform. platform:model is always
+    unambiguous.
+
+    platforms may be omitted when provider is given; default_platform
+    defaults to provider.default_provider.
+    """
+    if not isinstance(model_ref, str) or ":" not in model_ref:
+        return None, model_ref
+    if provider is not None:
+        platforms = known_platforms(provider)
+        if default_platform is None:
+            default_platform = getattr(provider, "default_provider", None)
+    if not platforms:
+        return None, model_ref
+    prefix, rest = model_ref.split(":", 1)
+    prefix = prefix.strip()
+    rest = rest.strip()
+    if prefix not in platforms:
+        return None, model_ref
+
+    # A known prefix is a platform unless it is not configured in this
+    # environment and the default platform is one whose model names contain
+    # colons (Ollama). In that case the reference is kept as a model name.
+    colon_tag_platforms = {"ollama"}
+    if default_platform in colon_tag_platforms and prefix != default_platform:
+        configured = True
+        if provider is not None and hasattr(provider, "validate_model_settings"):
+            try:
+                configured = bool(
+                    provider.validate_model_settings(
+                        {"platform": prefix, "model_name": rest or "x"}
+                    )
+                )
+            except Exception:
+                configured = False
+        if not configured:
+            return None, model_ref
+
+    return prefix, rest
+
+
 def get_default_model_settings() -> Dict[str, Any]:
     """Get default model settings via the config provider.
 
@@ -146,12 +227,24 @@ def resolve_model_settings(
     This function maintains full backward compatibility while using
     the provider abstraction internally.
 
+    Accepted model reference forms:
+        - ``model`` - a model name on the default platform (e.g. ``gpt-6-luna``)
+        - ``model:tag`` - a model name with a tag on the default platform
+          (e.g. ``llama3:latest``, ``qwen3:8b``)
+        - ``platform:model`` - a model on a named platform (e.g. ``openai:gpt-6-luna``)
+        - ``platform:model:tag`` - a tagged model on a named platform
+          (e.g. ``ollama:llama3:latest``)
+
+    The part before the first colon is read as a platform only when it names a
+    platform the provider knows; otherwise the whole reference is a model name.
+
     Args:
         model_ref: Model reference - can be:
             - None: Use default_settings
             - str "default", "lasagna_default", "agent_default": Use default_settings
             - str with ".": Path like "agent.action.model" - resolve via provider
-            - str with ":": Platform:model like "openai:gpt-6-luna"
+            - str with ":": Platform:model like "openai:gpt-6-luna" when the
+              prefix is a known platform; otherwise a model name/tag
             - str (other): Use as model_name override with default_settings
             - dict: Use directly as settings
         default_settings: Fallback settings if model_ref not resolved
@@ -168,6 +261,8 @@ def resolve_model_settings(
 
     model_name_override: Optional[str] = None
     model_settings_obj: Optional[Any] = None
+    unknown_prefix: Optional[str] = None
+    platform_prefix: Optional[str] = None
 
     # Handle special default references
     if isinstance(model_ref, str) and model_ref.strip().lower() in {
@@ -182,17 +277,28 @@ def resolve_model_settings(
     if model_ref is None:
         model_settings_obj = default_settings
     elif isinstance(model_ref, str):
-        # Try dotted path (e.g., "agent.action.model")
-        if "." in model_ref:
+        # Try dotted path (e.g., "agent.action.model"). A colon marks a model
+        # reference, not a path: Ollama tags such as "llama3.1:8b" contain both
+        # a dot and a colon and must not be looked up as settings.
+        if "." in model_ref and ":" not in model_ref:
             model_settings_obj = _resolve_settings_path_via_provider(model_ref)
 
-        # Try platform:model format (e.g., "openai:gpt-6-luna")
+        # Try platform:model format (e.g., "openai:gpt-6-luna",
+        # "ollama:llama3:latest") only when the prefix is a known platform.
         if model_settings_obj is None and ":" in model_ref:
-            platform, model_name = model_ref.split(":", 1)
-            model_settings_obj = {
-                "platform": platform.strip(),
-                "model_name": model_name.strip(),
-            }
+            try:
+                llm_provider = get_llm_provider()
+            except RuntimeError:
+                llm_provider = None
+            platform, model_name = split_model_reference(model_ref, provider=llm_provider)
+            if platform is not None:
+                model_settings_obj = {
+                    "platform": platform,
+                    "model_name": model_name,
+                }
+                platform_prefix = platform
+            else:
+                unknown_prefix = model_ref.split(":", 1)[0].strip() or model_ref
 
         # Use as model name override
         if model_settings_obj is None:
@@ -238,13 +344,53 @@ def resolve_model_settings(
     # Validate model is available via provider
     try:
         llm_provider = get_llm_provider()
-        if not llm_provider.validate_model_settings(model_settings):
-            raise ValueError(f"{context} model validation failed")
     except RuntimeError as e:
         # No provider configured - skip validation
         logger.warning(f"Skipping model validation (no provider): {e}")
-    except Exception as e:
-        raise ValueError(f"{context} model unavailable: {e}") from e
+    else:
+        platform = model_settings.get("platform")
+        known = known_platforms(llm_provider)
+        known_list = ", ".join(sorted(str(name) for name in known)) if known else ""
+        default_platform = getattr(llm_provider, "default_provider", None)
+        colon_tag_platforms = {"ollama"}
+
+        def _did_you_mean() -> str:
+            if (
+                platform_prefix is not None
+                and platform_prefix != default_platform
+                and default_platform in colon_tag_platforms
+                and isinstance(model_ref, str)
+            ):
+                return f"; did you mean {default_platform}:{model_ref}?"
+            return ""
+
+        try:
+            valid = llm_provider.validate_model_settings(model_settings)
+        except Exception as e:
+            message = f"{context} model unavailable: {e}"
+            if unknown_prefix:
+                message += (
+                    f"; prefix '{unknown_prefix}' is not a known platform, so the "
+                    f"reference was read as a model name"
+                )
+            message += _did_you_mean()
+            if known_list:
+                message += f"; known platforms: {known_list}"
+            raise ValueError(message) from e
+        if not valid:
+            message = (
+                f"{context} model unavailable: model validation failed for platform "
+                f"'{platform}', model '{model_settings.get('model_name')}'"
+            )
+            if unknown_prefix:
+                message += (
+                    f"; prefix '{unknown_prefix}' is not a known platform, so the "
+                    f"reference was read as a model name"
+                )
+            message += _did_you_mean()
+            if known_list:
+                message += f"; known platforms: {known_list}"
+            raise ValueError(message)
 
     logger.debug(
         f"Resolved {context} model settings: platform={model_settings.get('platform')}, "
