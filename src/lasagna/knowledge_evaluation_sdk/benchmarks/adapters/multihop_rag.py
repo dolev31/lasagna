@@ -33,7 +33,7 @@ class MultiHopRAGAdapter(BaseBenchmarkAdapter):
 
     def load(
         self,
-        split: str = "test",
+        split: Optional[str] = None,
         n_samples: Optional[int] = None,
         seed: int = 42,
         cache_dir: Optional[str] = None,
@@ -43,7 +43,7 @@ class MultiHopRAGAdapter(BaseBenchmarkAdapter):
 
         rows = _load_legacy(
             name="multihop_rag",
-            split=split,
+            split=split or self.default_split(),
             n_samples=n_samples,
             cache_dir=cache_dir,
             seed=seed,
@@ -59,7 +59,19 @@ class MultiHopRAGAdapter(BaseBenchmarkAdapter):
         ]
 
     def available_splits(self) -> List[str]:
-        return ["train", "test"]
+        # The questions are one file, `MultiHopRAG.json`, and the repository
+        # has a single split for it, `train`: `get_dataset_split_names(
+        # "yixuantt/MultiHopRAG", "MultiHopRAG")` returns `['train']`
+        # (2026-12-10). Offering `test` promised a split that was never there,
+        # and a run that named no split started from it.
+        return ["train"]
+
+    def default_split(self) -> str:
+        # The base class falls back to `test` when the benchmark offers none,
+        # which is right for a benchmark whose `test` is hidden and wrong for
+        # one that has only `train`: the run would ask for a split the dataset
+        # does not have and stop.
+        return "train"
 
 
 def register(registry: "BenchmarkRegistry") -> None:
