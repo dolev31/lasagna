@@ -702,7 +702,10 @@ async def fast_ingest_corpus(
         chunker: The arm's chunker component, or None for the built-in.
         embedder: The arm's embedder component, or None for the built-in.
         enrichment: Filled with what contextual enrichment did, when it is on
-            (see `_chunk_one_doc`).
+            (see `_chunk_one_doc`), and with `chunk_errors` — valid_id → the
+            `_describe_chunk_failure` text for each document that failed to
+            chunk, when a dict is passed — so a caller can record why documents
+            are missing without re-reading the log (#149).
 
     Returns:
         (total_chunks_inserted, ingested_doc_ids, error_doc_ids)
@@ -885,6 +888,11 @@ async def fast_ingest_corpus(
                     chunk_errors_seen[reason] = chunk_errors_seen.get(reason, 0) + 1
                     first_chunk_error = first_chunk_error or reason
                     error_doc_ids.add(valid_id)
+                    # Recorded beside the ids (#149): the log line above is
+                    # printed once per distinct reason and may be gone by
+                    # the time anyone asks why a document is missing.
+                    if enrichment is not None:
+                        enrichment.setdefault("chunk_errors", {})[valid_id] = reason
                     # Push empty to keep doc count accurate for Stage B
                     chunk_queue.put((valid_id, [], None))
 

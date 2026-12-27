@@ -625,3 +625,29 @@ class TestAFailureSharedByEveryDocumentIsReportedOnce:
         assert len(failed) == 2, failed
         assert "bge-m3" in failed[0]
         assert failed[1] == "Chunking failed the same way for 5 more document(s)"
+
+    @pytest.mark.asyncio
+    async def test_each_documents_reason_is_recorded_for_the_caller(self):
+        """The reason beside each failed id, so a result can record why (#149)."""
+        from lasagna.knowledge_evaluation_sdk._fast_ingest import fast_ingest_corpus
+
+        class _Broken:
+            def chunk(self, text, metadata=None):
+                raise RuntimeError("Cannot load embedding model 'BAAI/bge-m3'")
+
+        corpus = _make_corpus(6)
+        enrichment: Dict[str, Any] = {}
+        with pytest.raises(RuntimeError, match="Chunking failed for 6 of 6"):
+            await fast_ingest_corpus(
+                corpus=corpus,
+                corpus_to_valid=_make_corpus_to_valid(corpus),
+                ready_ids=set(),
+                session_id="broken",
+                config=MockConfig(),
+                backend=MockBackend(),
+                chunker=_Broken(),
+                enrichment=enrichment,
+            )
+        reasons = enrichment["chunk_errors"]
+        assert set(reasons) == set(_make_corpus_to_valid(corpus).values())
+        assert set(reasons.values()) == {"RuntimeError: Cannot load embedding model 'BAAI/bge-m3'"}
