@@ -26,7 +26,14 @@ from lasagna.knowledge_evaluation_sdk.experiment import (
 
 # Measured on the data the loader fetches (dolev31/lasagna#119): the sampled
 # `test` questions of each carry no answer, or `<unk>` in its place.
-HIDDEN_TEST_ANSWERS = ("kilt/nq", "kilt/triviaqa", "triviaqa", "ms_marco", "hotpotqa")
+HIDDEN_TEST_ANSWERS = (
+    "kilt/nq",
+    "kilt/triviaqa",
+    "triviaqa",
+    "ms_marco",
+    "hotpotqa",
+    "wiki_multihop",
+)
 # Their datasets have no `test` split at all: the loader refuses it.
 NO_TEST_SPLIT = ("musique", "natural_questions", "squad_v2", "2wikimultihopqa")
 
@@ -69,7 +76,7 @@ def test_a_run_that_names_no_split_starts_from_one_with_answers(name):
     assert benchmark_registry.get(name).default_split() == "validation"
 
 
-@pytest.mark.parametrize("name", ["bamboogle", "popqa", "smoke", "wiki_multihop", "beir/scifact"])
+@pytest.mark.parametrize("name", ["bamboogle", "popqa", "smoke", "beir/scifact"])
 def test_every_other_default_is_what_it_was(name):
     assert benchmark_registry.get(name).default_split() == "test"
 

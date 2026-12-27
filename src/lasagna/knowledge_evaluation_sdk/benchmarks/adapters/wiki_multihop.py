@@ -33,7 +33,7 @@ class WikiMultiHopAdapter(BaseBenchmarkAdapter):
 
     def load(
         self,
-        split: str = "test",
+        split: str = "validation",
         n_samples: Optional[int] = None,
         seed: int = 42,
         cache_dir: Optional[str] = None,
@@ -60,6 +60,9 @@ class WikiMultiHopAdapter(BaseBenchmarkAdapter):
 
     def available_splits(self) -> List[str]:
         return ["train", "validation", "test"]
+
+    def hidden_answer_splits(self) -> List[str]:
+        return ["test"]  # every answer in test.parquet is empty
 
 
 def register(registry: "BenchmarkRegistry") -> None:

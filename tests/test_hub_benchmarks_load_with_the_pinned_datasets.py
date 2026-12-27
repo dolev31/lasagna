@@ -85,6 +85,37 @@ def test_a_split_fever_does_not_have_lists_the_ones_it_has(monkeypatch, tmp_path
         ds.load_benchmark("fever", split="validation", n_samples=1, cache_dir=str(tmp_path))
 
 
+@pytest.mark.parametrize(
+    "split, parquet", [("validation", "dev.parquet"), ("train", "train.parquet")]
+)
+def test_wiki_multihop_reads_the_pinned_parquet_of_the_mirror(
+    monkeypatch, tmp_path, split, parquet
+):
+    # Its old repository answers 401, and the mirror's loading script is one
+    # `datasets` 5 refuses, so each split is read from its parquet file.
+    downloads, reads = [], []
+
+    def fake_snapshot(repo, **kwargs):
+        downloads.append((repo, kwargs["revision"]))
+        return "/hub/2wiki"
+
+    def fake_load(builder, **kwargs):
+        reads.append((builder, kwargs["data_files"]))
+        return [{"question": "q", "answer": "a", "type": "comparison"}]
+
+    monkeypatch.setattr("huggingface_hub.snapshot_download", fake_snapshot)
+    monkeypatch.setattr("datasets.load_dataset", fake_load)
+    samples = ds.load_benchmark("wiki_multihop", split=split, n_samples=1, cache_dir=str(tmp_path))
+    assert [(s["question"], s["ground_truth"]) for s in samples] == [("q", "a")]
+    assert downloads == [
+        (
+            "xanhho/2WikiMultihopQA",
+            "612bc5039a457880d9e7d84c3b0a4cf154b70e4f",  # pragma: allowlist secret
+        )
+    ]
+    assert reads == [("parquet", {split: f"/hub/2wiki/{parquet}"})]
+
+
 def test_a_dataset_that_will_not_load_is_not_called_a_missing_split(monkeypatch, tmp_path):
     def broken(repo, split=None, **kwargs):
         raise ValueError(
