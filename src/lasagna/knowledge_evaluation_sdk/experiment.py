@@ -2097,26 +2097,51 @@ def _parse_ingest_tolerance(value: Any) -> float:
 
 
 def _ingest_gap(
-    corpus_ids: Iterable[str], valid_to_corpus: Dict[str, str], failed_valid_ids: Iterable[str]
+    corpus_ids: Iterable[str],
+    valid_to_corpus: Dict[str, str],
+    failed_valid_ids: Iterable[str],
+    failed_reasons: Optional[Dict[str, str]] = None,
 ) -> Optional[Dict[str, Any]]:
     """What a corpus is missing after ingestion, or None when nothing is.
 
     The counts and a digest of the ingested ids go into the comparability key
     (``corpus_ingest_gap``), so a partial corpus never shares a leaderboard
-    group with the complete one; the first failures are for the reader.
+    group with the complete one; the first failures are for the reader. When
+    the reasons are known they come along as ``failure_reasons`` — one
+    ``{"reason": ..., "count": n}`` entry per distinct reason, most frequent
+    first — so a result file alone answers why documents were dropped (#149).
+    The reasons are not part of the key: they say why the corpus is partial,
+    not which corpus it is.
     """
     failed = sorted({valid_to_corpus.get(v, v) for v in failed_valid_ids})
     if not failed:
         return None
     every = sorted(set(corpus_ids))
     ingested = sorted(set(every) - set(failed))
-    return {
+    gap: Dict[str, Any] = {
         "documents": len(every),
         "ingested": len(ingested),
         "failed": len(failed),
         "ingested_digest": hashlib.sha256("\n".join(ingested).encode()).hexdigest()[:16],
         "first_failed": failed[:5],
     }
+    counts: Dict[str, int] = {}
+    for valid_id in failed_valid_ids:
+        reason = (failed_reasons or {}).get(valid_id)
+        if reason:
+            counts[reason] = counts.get(reason, 0) + 1
+    if counts:
+        from lasagna.core.provenance import redact
+
+        redacted: Dict[str, int] = {}
+        for reason, count in counts.items():
+            text = str(redact(reason))
+            redacted[text] = redacted.get(text, 0) + count
+        gap["failure_reasons"] = [
+            {"reason": text, "count": count}
+            for text, count in sorted(redacted.items(), key=lambda item: (-item[1], item[0]))
+        ]
+    return gap
 
 
 def _partial_corpus_refusal(gap: Optional[Dict[str, Any]], tolerance: float) -> Optional[str]:
@@ -2140,9 +2165,11 @@ def _partial_corpus_refusal(gap: Optional[Dict[str, Any]], tolerance: float) -> 
         if needed <= _MAX_CHUNK_FAILURE_RATE
         else ""
     )
+    recorded = gap.get("failure_reasons") or []
+    why = f"; first failure: {recorded[0]['reason']}" if recorded else "; the log has each reason"
     return (
         f"{gap['failed']} of {gap['documents']} corpus documents could not be ingested "
-        f"(first: {', '.join(gap['first_failed'])}; the log has each reason), so this task "
+        f"(first: {', '.join(gap['first_failed'])}{why}), so this task "
         f"would score a partial corpus. Fix those documents or the chunker and run "
         f"again{accept}."
     )
@@ -4513,6 +4540,8 @@ async def _ensure_corpus_ingested(
         # Documents that could not be ingested, in this run or (allowlisted)
         # in the run that built the corpus being reused.
         failed_valid_ids: set = set()
+        #: valid_id → why it failed to chunk, when the ingest recorded it (#149).
+        failed_reasons: Dict[str, str] = {}
         try:
             # limit must exceed corpus size to avoid false "partial" detection.
             # It was min(max(n + 1000, 50_000), 16_000), which is 16,000 for
@@ -4535,10 +4564,18 @@ async def _ensure_corpus_ingested(
                 # Load allowlist for known errors from previous runs
                 _allowlist_path = Path(_results_root()) / "_ingest_allowlist.json"
                 _known_errors: set = set()
+                _known_reasons: Dict[str, str] = {}
                 if _allowlist_path.exists():
                     try:
                         _al = json.loads(_allowlist_path.read_text())
-                        _known_errors = set(_al.get(shared_session_id, []))
+                        _entry = _al.get(shared_session_id, [])
+                        if isinstance(_entry, dict):
+                            _known_errors = set(_entry.get("documents", []))
+                            _known_reasons = {
+                                str(k): str(v) for k, v in (_entry.get("reasons") or {}).items()
+                            }
+                        else:  # shape before #149: a bare list of ids, no reasons kept
+                            _known_errors = set(_entry)
                     except Exception:
                         pass
 
@@ -4551,6 +4588,11 @@ async def _ensure_corpus_ingested(
                     ready_ids = existing_doc_ids
                     _skip_ingest = True  # all missing are allowlisted errors
                     failed_valid_ids = set(missing_ids)
+                    failed_reasons = {
+                        vid: _known_reasons[vid]
+                        for vid in failed_valid_ids
+                        if vid in _known_reasons
+                    }
                 else:
                     # Stale/partial — clean up and re-ingest
                     logger.warning(
@@ -4600,6 +4642,7 @@ async def _ensure_corpus_ingested(
                     _skip_ingest = False
                     ready_ids = set()
                     failed_valid_ids = set()
+                    failed_reasons = {}
                     _delete_stored_corpus(_resolved, _ingest_backend, _coll_name, shared_session_id)
                 elif _reused_enrichment["failed"]:
                     logger.warning(
@@ -4665,6 +4708,12 @@ async def _ensure_corpus_ingested(
                 f"{len(ingested_ids)} docs, {len(error_ids)} errors"
             )
             failed_valid_ids = set(error_ids)
+            # Why each failed (#149), as the ingest recorded it beside the ids.
+            failed_reasons = {
+                str(vid): str(reason)
+                for vid, reason in (_enrichment.get("chunk_errors") or {}).items()
+                if vid in failed_valid_ids
+            }
 
             # Persist error allowlist for future resume
             if error_ids:
@@ -4676,7 +4725,14 @@ async def _ensure_corpus_ingested(
                         _al = json.loads(_allowlist_path.read_text())
                     except Exception:
                         pass
-                _al[shared_session_id] = sorted(error_ids)
+                _al[shared_session_id] = {
+                    "documents": sorted(error_ids),
+                    "reasons": {
+                        vid: failed_reasons[vid]
+                        for vid in sorted(error_ids)
+                        if vid in failed_reasons
+                    },
+                }
                 _allowlist_path.write_text(json.dumps(_al, indent=2))
 
         # What is published, counted under the lock: each task compares it at its end.
@@ -4717,7 +4773,7 @@ async def _ensure_corpus_ingested(
                 graph_info = {"state": "unknown", "error": str(redact(str(exc)))[:200]}
         corpus_lock.release()
         logger.info(f"Corpus ingestion complete for '{benchmark_name}' (cache_key='{cache_key}')")
-        ingest_gap = _ingest_gap(corpus, valid_to_corpus, failed_valid_ids)
+        ingest_gap = _ingest_gap(corpus, valid_to_corpus, failed_valid_ids, failed_reasons)
         if ingest_gap:
             # Once per corpus, not per task: every task on it reads the slot.
             logger.warning(

@@ -195,6 +195,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exact base name. The lookup now matches mode-suffixed keys for any metric.
   Earlier results never contained these metrics, so comparisons with results
   from earlier versions cannot use them, and the metrics version is now 1.9.
+- **A recorded ingest gap names why its documents failed (#149).**
+  `corpus_ingest_gap` now carries `failure_reasons` — one entry per distinct
+  chunking failure, with its count — so a result file alone answers why
+  documents were dropped, not only which ones. The reasons are not part of
+  the comparability key, which is unchanged.
 
 ## [0.3.0] - 2026-11-07
 

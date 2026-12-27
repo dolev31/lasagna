@@ -52,6 +52,11 @@ def ingest(monkeypatch, tmp_path):
         failing = {corpus_to_valid[c] for c in FAILING}
         ingested = set(corpus_to_valid.values()) - failing - set(ready_ids)
         stored.update(ingested)
+        enrichment = kw.get("enrichment")
+        if enrichment is not None:
+            enrichment["chunk_errors"] = {
+                vid: "RuntimeError: stub chunk failure" for vid in sorted(failing)
+            }
         return 3 * len(ingested), ingested, failing
 
     monkeypatch.setattr(fast_ingest_mod, "fast_ingest_corpus", fast_ingest)
@@ -74,6 +79,19 @@ def test_the_corpus_records_what_failed(ingest):
     assert len(gap["ingested_digest"]) == 16
     said = [w for w in ingest.warnings if "could not be ingested" in w]
     assert len(said) == 1 and "2 of 24" in said[0] and FAILING[0] in said[0]
+
+
+def test_the_recorded_gap_names_why_documents_failed(ingest):
+    gap = _gap()
+    assert gap["failure_reasons"] == [{"reason": "RuntimeError: stub chunk failure", "count": 2}]
+
+
+def test_the_reasons_do_not_move_the_comparability_key(ingest):
+    gap = _gap()
+    bare = {k: v for k, v in gap.items() if k != "failure_reasons"}
+    assert comparability_key(held_fixed_from(_result(gap), META)) == comparability_key(
+        held_fixed_from(_result(bare), META)
+    )
 
 
 def test_a_later_run_reusing_the_partial_corpus_records_it_too(ingest):
