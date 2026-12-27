@@ -8,6 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`wiki_multihop` loads again** (#102). Its Hub repository answers 401, so it
+  now reads the parquet files of `xanhho/2WikiMultihopQA`, at the commit
+  `2wikimultihopqa` pins. Every answer in that mirror's `test` split is empty,
+  so `test` is marked hidden: a run that names no split uses `validation`, and
+  one that asks for `test` stops before it starts.
 - **Building the configuration raises no dynaconf deprecation warning.**
   `DataDict.to_dict()` (deprecated, removed in dynaconf 4.0) was called on the
   settings tables the first time a process built its configuration, so an
