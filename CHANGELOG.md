@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- **`pypdf` 7.2.0 or later is required.** Earlier versions let a crafted PDF
+  make text extraction use excessive memory (GHSA-vxwm-8m4v-3m2w), and ingest
+  reads PDFs you may not have written. The Docker image installs 7.4.2.
+
 ### Fixed
 
 - **Building the configuration raises no dynaconf deprecation warning.**
