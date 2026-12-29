@@ -195,6 +195,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exact base name. The lookup now matches mode-suffixed keys for any metric.
   Earlier results never contained these metrics, so comparisons with results
   from earlier versions cannot use them, and the metrics version is now 1.9.
+- **BM25 indexes words in every alphabet.** The tokenizer kept only whole runs
+  of `[a-zA-Z0-9]`, so a word with any other letter in it was dropped or cut:
+  "Öğrenci belgesi nasıl alınır?" was indexed as `belgesi`, and Russian, Greek,
+  Arabic or Hindi text as almost nothing. So were names with an underscore
+  (`max_sessions`) and PDF text with ligatures. BM25 fusion in hybrid search,
+  the `bm25` and `hybrid` retrievers, and the passage pairs of `lasagna benchmark
+  synthesize` now see every word. Turkish İ, I and ı are read as "i", so a word
+  matches itself in capitals; a few pairs of words (`kır`, `kir`) become one.
+  ASCII text without an underscore is tokenized as before. Chinese, Japanese and
+  Thai are still not split into words. Stores that run BM25 themselves are not
+  affected.
 
 ## [0.3.0] - 2026-11-07
 
