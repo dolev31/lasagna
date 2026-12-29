@@ -195,6 +195,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exact base name. The lookup now matches mode-suffixed keys for any metric.
   Earlier results never contained these metrics, so comparisons with results
   from earlier versions cannot use them, and the metrics version is now 1.9.
+- **A search the cache answers no longer hides a fallback (#87).** The search
+  cache kept the results of a search whose hybrid, HyDE or graph stage had
+  fallen back, without the stage, so the same search within `search_cache_ttl`
+  (300 s) got the same lesser results with `degraded_stages: []`, over REST, MCP
+  and the SDK. Such a search is no longer cached, as one whose reranker was
+  skipped already was not: the next one tries the stage again, and gets its
+  results as soon as it works. While a stage keeps failing, a repeated search
+  costs what the first one did. A search in which no stage fell back is cached
+  as before.
 
 ## [0.3.0] - 2026-11-07
 

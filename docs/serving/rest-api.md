@@ -62,7 +62,8 @@ The search body has these fields:
 | `routing_tier` | none | Force `fast`, `standard` or `comprehensive`. |
 
 A stage that failed and fell back is named in `degraded_stages`, so an empty list
-means every configured stage ran.
+means every configured stage ran. The same search again tries the stage again; it
+is not answered from the search cache with the stage left out.
 
 ## Chat with an OpenAI client
 

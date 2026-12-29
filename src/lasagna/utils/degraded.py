@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Dict, Iterable, Iterator, List, Optional
+from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 
 from loguru import logger
 
@@ -35,6 +35,8 @@ _fixes: ContextVar[Optional[Dict[str, Dict[str, str]]]] = ContextVar(
 _all_reasons: ContextVar[Optional[Dict[str, List[str]]]] = ContextVar(
     "lasagna_degraded_all_reasons", default=None
 )
+#: One list per open `noting` block, the innermost last.
+_noted: ContextVar[Tuple[List[str], ...]] = ContextVar("lasagna_degraded_noted", default=())
 
 
 def record(stage: str, reason: object = "", fixes: Optional[Dict[str, str]] = None) -> None:
@@ -49,6 +51,7 @@ def record(stage: str, reason: object = "", fixes: Optional[Dict[str, str]] = No
         METRICS.counter("lasagna_degraded_fallbacks", 1, tags={"stage": stage})
     except Exception as exc:  # metrics must never break a search
         logger.debug(f"Could not count the degraded {stage} stage: {exc}")
+    _note(stage)
     stages = _stages.get()
     if stages is not None and stage not in stages:
         stages.append(stage)
@@ -63,6 +66,11 @@ def record(stage: str, reason: object = "", fixes: Optional[Dict[str, str]] = No
     known = _fixes.get()
     if known is not None and fixes and stage not in known:
         known[stage] = dict(fixes)
+
+
+def _note(stage: str) -> None:
+    for block in _noted.get():
+        block.append(stage)
 
 
 def fix(stage: str, surface: str) -> Optional[str]:
@@ -101,15 +109,40 @@ def all_reasons() -> Dict[str, List[str]]:
 def report(stages: Iterable[str]) -> None:
     """Add stages another process fell back on (a server's ``degraded_stages``).
 
-    Added to the active `collecting` block only: they were counted where they
-    happened.
+    Added to the active `collecting` and `noting` blocks only: they were
+    counted where they happened.
     """
     active = _stages.get()
-    if active is None:
-        return
     for stage in stages:
-        if stage not in active:
+        _note(stage)
+        if active is not None and stage not in active:
             active.append(stage)
+
+
+def noted() -> List[str]:
+    """What the innermost `noting` block has noted so far, or nothing outside one."""
+    blocks = _noted.get()
+    return list(blocks[-1]) if blocks else []
+
+
+@contextmanager
+def noting() -> Iterator[None]:
+    """Note every stage that falls back inside the block, in order, repeats included.
+
+    For code that has to know whether its own work fell back, as a search does
+    before it caches its results; `collecting` is for the caller that reports
+    the stages. The variations of one query are searched in parallel threads
+    that share their caller's `collecting` list, so that list cannot say which
+    of them fell back. Nor can a `collecting` block per search: it hands over
+    its stages when it closes, and the evaluation harness reads those of a
+    search that is still running when it times out. `record` tells every open
+    block, and the caller's list, at once.
+    """
+    token = _noted.set((*_noted.get(), []))
+    try:
+        yield
+    finally:
+        _noted.reset(token)
 
 
 @contextmanager
