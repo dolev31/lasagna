@@ -281,6 +281,7 @@ class SearchOrchestrator:
     # Primary Search
     # =========================================================================
 
+    @_degraded.noting()
     def search(
         self,
         query: str,
@@ -733,6 +734,11 @@ class SearchOrchestrator:
         if search_cache is not None:
             METRICS.counter("rag.search.cache_misses", 1)
 
+        # A stage that falls back from here on changes the results this search
+        # would cache. The ones above (`documents_elsewhere`, `routing`) run
+        # before the lookup, so a search the cache answers records its own.
+        noted_before_the_stages = len(_degraded.noted())
+
         # Apply HyDE if enabled (respects query classification recommendations)
         # Note: Using sync call here since search() is synchronous.
         hyde_embedding = None  # For multi-doc HyDE
@@ -1115,7 +1121,6 @@ class SearchOrchestrator:
         mmr_ms = 0.0
         rerank_model = None
         mmr_lambda = None
-        reranker_skipped = False
 
         # GraphRAG expansion: add related chunks via entity graph traversal
         if getattr(config, "enable_graph_retrieval", False) and session_id:
@@ -1207,7 +1212,6 @@ class SearchOrchestrator:
                 if strict_stages():
                     raise
                 self._reranker_not_downloaded(exc, session_id)
-                reranker_skipped = True
             else:
                 rerank_ms = rerank_metrics.get("rerank_ms", 0.0)
                 mmr_ms = rerank_metrics.get("mmr_ms", 0.0)
@@ -1429,9 +1433,12 @@ class SearchOrchestrator:
             )
 
         # Populate search cache with results for future queries. Not a search
-        # whose reranker was skipped: once the model is on disk, the next
-        # search must rerank.
-        if search_cache and search_results and not reranker_skipped:
+        # one of whose stages fell back (hybrid search gone dense-only, no HyDE
+        # document, a reranker not on disk): a hit returned its lesser results
+        # with no word of the fallback (#87), and the next search must try the
+        # stage again.
+        fell_back = _degraded.noted()[noted_before_the_stages:]
+        if search_cache and search_results and not fell_back:
             try:
                 # Serialize results for caching
                 cacheable_results = []
