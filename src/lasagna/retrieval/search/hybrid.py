@@ -60,6 +60,7 @@ except ImportError:
 
 from lasagna.core.model_licenses import warn_if_restricted
 from lasagna.core import model_downloads
+from lasagna.utils.words import words
 from lasagna.core.model_downloads import one_weights_copy
 from lasagna.core.config import rag_config
 
@@ -493,15 +494,15 @@ class BM25FallbackIndex:
     def tokenize(self, text: str) -> List[str]:
         """Tokenize text for BM25 with optional stemming.
 
+        The words of any alphabet, as `lasagna.utils.words.words` reads them.
+
         Args:
             text: Text to tokenize
 
         Returns:
             List of tokens (stemmed if enabled)
         """
-        # Basic tokenization
-        tokens = re.findall(r"\b[a-zA-Z0-9]+\b", text.lower())
-        tokens = [t for t in tokens if len(t) > 1 or t.isdigit()]
+        tokens = [t for t in words(text) if len(t) > 1 or t.isdigit()]
 
         # Apply stemming if enabled
         if self._enable_stemming and self._stemmer:

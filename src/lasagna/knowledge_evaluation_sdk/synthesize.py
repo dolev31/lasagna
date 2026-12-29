@@ -36,6 +36,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from lasagna.utils.words import words as split_words
+
 QUESTION_TYPES = ("factoid", "multihop", "unanswerable")
 
 DEFAULT_MIX: Dict[str, float] = {"factoid": 0.6, "multihop": 0.3, "unanswerable": 0.1}
@@ -398,13 +400,10 @@ def _draw(passages: Sequence[Passage], k: int, rng: random.Random) -> List[Passa
     return out
 
 
-_WORD = re.compile(r"[a-z0-9]{4,}")
-
-
 @lru_cache(maxsize=1 << 16)
 def _words(text: str) -> frozenset:
-    """Lowercase words of four or more characters: a crude, deterministic overlap."""
-    return frozenset(_WORD.findall(text.lower()))
+    """Words of four or more characters: a crude, deterministic overlap."""
+    return frozenset(w for w in split_words(text) if len(w) >= 4)
 
 
 def _closest(text: str, candidates: Sequence[Passage], k: int) -> List[Passage]:
